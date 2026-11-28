@@ -521,6 +521,12 @@ export function evaluateIntraopReadiness(
     issues.push(issue("invalid_intraop_times", "intraop.endTime"))
   }
 
+  // What is left open at the end is asked while still in intraop (10.9.0), where it can be settled: a planned entry still dated
+  // after the case end (happened or not), and a stop entered ahead of its time (stopped, or still running). Finalising used to be
+  // the first to refuse, from the postoperative screen, after Continue had let the case through.
+  if (intraop && hasEntriesAfterEnd(intraop)) issues.push(issue("entries_after_case_end", "intraop.keyEvents"))
+  if (intraop && hasUnconfirmedStops(intraop)) issues.push(issue("unconfirmed_stops", "intraop.keyEvents"))
+
   if (intraop) {
     const warning = (code: ClinicalIssueCode, path: string) =>
       issues.push(issue(code, path, { severity: "warning" }))
@@ -694,15 +700,8 @@ export function evaluateCaseFinalization(input: CaseReadinessInput): ClinicalVal
     }
   }
   issues.push(...evaluateIntraopReadiness(input.intraop).issues)
-  // Nothing may remain after the end (1.4.9): a planned entry still dated after
-  // the case end is resolved at End case (happened or not) before finalising.
-  if (input.intraop && hasEntriesAfterEnd(input.intraop)) {
-    issues.push(issue("entries_after_case_end", "intraop.keyEvents"))
-  }
-  // A stop entered ahead of its time is confirmed or withdrawn first (9.13.0).
-  if (input.intraop && hasUnconfirmedStops(input.intraop)) {
-    issues.push(issue("unconfirmed_stops", "intraop.keyEvents"))
-  }
+  // Nothing may remain after the end (1.4.9) and a stop entered ahead of its time is confirmed or withdrawn first (9.13.0): both
+  // are intraop readiness blockers now (10.9.0), so they are in the intraop issues above.
   issues.push(...evaluatePostopReadiness(input.postop, input.clinicalMode).issues)
   // A procedure planned as not yet known is finalised only once the
   // procedure done is recorded (10.0.0).

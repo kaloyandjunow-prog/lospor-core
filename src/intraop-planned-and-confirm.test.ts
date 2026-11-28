@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { evaluateCaseFinalization } from "./clinical-validation"
+import { evaluateCaseFinalization, evaluateIntraopReadiness } from "./clinical-validation"
 import {
   intraopCanFinalise,
   intraopConfirmStop,
@@ -109,6 +109,23 @@ describe("a stop entered ahead of its time", () => {
       intraop: { startedAt: start, endedAt: at(60), keyEvents: { log: events } },
     } as Parameters<typeof evaluateCaseFinalization>[0])
     expect(result.issues.map(issue => issue.code)).toContain("unconfirmed_stops")
+  })
+
+  // Asked while still in intraop (10.9.0), where it can be settled, not first at finalising from the postoperative screen.
+  it("blocks leaving intraop while unconfirmed, and says so once, not twice at finalising", () => {
+    const intraop = { startedAt: start, endedAt: at(60), techniques: ["GENERAL"], keyEvents: { log: events } }
+    const blockers = evaluateIntraopReadiness(intraop).blockers.map(issue => issue.code)
+    expect(blockers).toContain("unconfirmed_stops")
+    const confirmed = events.map(event => event.id === "stop" ? intraopConfirmStop(event) : event)
+    expect(evaluateIntraopReadiness({ ...intraop, keyEvents: { log: confirmed } }).blockers.map(issue => issue.code)).not.toContain("unconfirmed_stops")
+    const finalising = evaluateCaseFinalization({ clinicalMode: "ADULT", intraop } as Parameters<typeof evaluateCaseFinalization>[0])
+    expect(finalising.issues.filter(issue => issue.code === "unconfirmed_stops")).toHaveLength(1)
+  })
+
+  it("blocks leaving intraop with a planned entry still dated after the end", () => {
+    const planned: LogEvent = { id: "late", ts: at(90), type: "drug", name: "Ondansetron", dose: "4", unit: "mg" }
+    const blockers = evaluateIntraopReadiness({ startedAt: start, endedAt: at(60), techniques: ["GENERAL"], keyEvents: { log: [...events, planned] } }).blockers.map(issue => issue.code)
+    expect(blockers).toContain("entries_after_case_end")
   })
 })
 
