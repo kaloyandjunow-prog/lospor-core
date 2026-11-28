@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { intraopRunningAtEnd } from "./intraop-menu"
 
 import { evaluateCaseFinalization, evaluateIntraopReadiness } from "./clinical-validation"
 import {
@@ -207,5 +208,33 @@ describe("rows on the PWA chart", () => {
       expect.objectContaining({ name: "Remifentanil", stopUnconfirmed: true, stopEventId: "stop" }),
       expect.objectContaining({ name: "Nitroglycerin", rate: 60 }),
     ]))
+  })
+})
+
+describe("what is still running at the case end (10.9.0)", () => {
+  const infusionStart: LogEvent = { id: "i1", ts: at(5), type: "infusion_start", infId: "prop", name: "Propofol", rate: "4", unit: "mg/kg/hr" }
+  const infusionStop: LogEvent = { id: "i2", ts: at(40), type: "infusion_stop", infId: "prop" }
+  const intraop = (log: LogEvent[]) => ({ startedAt: start, endedAt: at(60), techniques: ["GENERAL"], keyEvents: { log } })
+
+  it("is a blocker for leaving intraop: it ran and was neither stopped nor marked as continuing", () => {
+    expect(intraopRunningAtEnd([infusionStart], at(60))).toEqual([{ kind: "infusion", key: "prop" }])
+    expect(evaluateIntraopReadiness(intraop([infusionStart])).blockers.map(issue => issue.code)).toContain("running_at_case_end")
+  })
+
+  it("is settled by a stop before the end, and by a stop at the end marked as continuing after the case", () => {
+    expect(intraopRunningAtEnd([infusionStart, infusionStop], at(60))).toEqual([])
+    const continuing: LogEvent = { ...infusionStop, ts: at(60), endCaseStop: true, continuesAfterEnd: true }
+    expect(intraopRunningAtEnd([infusionStart, continuing], at(60))).toEqual([])
+    expect(evaluateIntraopReadiness(intraop([infusionStart, continuing])).blockers.map(issue => issue.code)).not.toContain("running_at_case_end")
+  })
+
+  it("does not count what had not started by the end, and counts each item once", () => {
+    const later: LogEvent = { ...infusionStart, id: "i9", ts: at(70), infId: "other", name: "Remifentanil" }
+    expect(intraopRunningAtEnd([infusionStart, later], at(60))).toEqual([{ kind: "infusion", key: "prop" }])
+  })
+
+  it("is asked once when finalising, with the intraop issues", () => {
+    const result = evaluateCaseFinalization({ clinicalMode: "ADULT", intraop: intraop([infusionStart]) } as Parameters<typeof evaluateCaseFinalization>[0])
+    expect(result.issues.filter(issue => issue.code === "running_at_case_end")).toHaveLength(1)
   })
 })

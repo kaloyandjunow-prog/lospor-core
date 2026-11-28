@@ -146,3 +146,26 @@ export function intraopMenuItemOf(event: LogEvent): { kind: IntraopItemKind; key
   const ref = intraopItemRef(event)
   return ref ? { kind: ref.kind, key: ref.key } : null
 }
+
+/**
+ * What is still running at the case end (10.9.0): an infusion, a fluid, an agent or the gas settings that started and has no stop
+ * by then. End case asks about each (stopped, or continuing after the case, flagged); a case ended another way, from the
+ * overview, leaves them as they were, and the clinician is asked before going on to the postoperative screen. Entries dated after
+ * the end are not counted here: they are their own question.
+ */
+export function intraopRunningAtEnd(events: LogEvent[], endedAt: string | Date): { kind: IntraopItemKind; key: string }[] {
+  const endMs = ms(endedAt)
+  const upToEnd = events.filter(event => ms(event.ts) <= endMs)
+  const items = new Map<string, { kind: IntraopItemKind; key: string }>()
+  for (const event of upToEnd) {
+    const ref = intraopItemRef(event)
+    if (ref) items.set(`${ref.kind}:${ref.key}`, { kind: ref.kind, key: ref.key })
+  }
+  const running: { kind: IntraopItemKind; key: string }[] = []
+  for (const item of items.values()) {
+    const runs = runsOf(upToEnd, item.kind, item.key)
+    const last = runs[runs.length - 1]
+    if (last && !last.stop) running.push(item)
+  }
+  return running
+}

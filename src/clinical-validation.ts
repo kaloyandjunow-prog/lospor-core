@@ -1,6 +1,7 @@
 import { hasPerformedProcedure, hasPlannedProcedure } from "./procedure-codes"
 import { isPediatricAge, type ClinicalMode, type PediatricAgeUnit } from "./pediatric"
 import { intraopEventsAfter, intraopUnconfirmedStops } from "./intraop-commands"
+import { intraopRunningAtEnd } from "./intraop-menu"
 import { parseLogEvents } from "./intraop-types"
 import { allergyConflicts, allergyRecords } from "./allergy-drug-check"
 
@@ -30,6 +31,7 @@ export type ClinicalIssueCode =
   | "missing_end_time"
   | "entries_after_case_end"
   | "unconfirmed_stops"
+  | "running_at_case_end"
   | "missing_technique"
   | "missing_airway_documentation"
   | "missing_position"
@@ -494,6 +496,11 @@ function hasEntriesAfterEnd(intraop: Record<string, unknown>): boolean {
   return ended != null && intraopEventsAfter(ended.log, ended.endedAt).length > 0
 }
 
+function hasRunningAtEnd(intraop: Record<string, unknown>): boolean {
+  const ended = endedLog(intraop)
+  return ended != null && intraopRunningAtEnd(ended.log, ended.endedAt).length > 0
+}
+
 function hasUnconfirmedStops(intraop: Record<string, unknown>): boolean {
   const ended = endedLog(intraop)
   return ended != null && intraopUnconfirmedStops(ended.log, ended.endedAt).length > 0
@@ -526,6 +533,8 @@ export function evaluateIntraopReadiness(
   // the first to refuse, from the postoperative screen, after Continue had let the case through.
   if (intraop && hasEntriesAfterEnd(intraop)) issues.push(issue("entries_after_case_end", "intraop.keyEvents"))
   if (intraop && hasUnconfirmedStops(intraop)) issues.push(issue("unconfirmed_stops", "intraop.keyEvents"))
+  // Something that ran and was never stopped nor marked as continuing after the case (10.9.0).
+  if (intraop && hasRunningAtEnd(intraop)) issues.push(issue("running_at_case_end", "intraop.keyEvents"))
 
   if (intraop) {
     const warning = (code: ClinicalIssueCode, path: string) =>
