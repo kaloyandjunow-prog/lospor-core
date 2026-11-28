@@ -108,9 +108,9 @@ export type PaedField = (typeof PAED_FIELDS)[number]
 
 const PAED_ANSWERS = [
   ["Not at all", "Не"],
-  ["Just a little", "Малко"],
-  ["Quite a bit", "Доста"],
-  ["Very much", "Много"],
+  ["Just a little", "Леко"],
+  ["Quite a bit", "Умерено"],
+  ["Very much", "Силно"],
   ["Extremely", "Изключително"],
 ] as const
 
