@@ -159,7 +159,8 @@ export function intraopRunningAtEnd(events: LogEvent[], endedAt: string | Date):
   const items = new Map<string, { kind: IntraopItemKind; key: string }>()
   for (const event of upToEnd) {
     const ref = intraopItemRef(event)
-    if (ref) items.set(`${ref.kind}:${ref.key}`, { kind: ref.kind, key: ref.key })
+    // Jet ventilation is left out: End case offers no stop for it on either client, so it could never be settled there.
+    if (ref && ref.kind !== "jet") items.set(`${ref.kind}:${ref.key}`, { kind: ref.kind, key: ref.key })
   }
   const running: { kind: IntraopItemKind; key: string }[] = []
   for (const item of items.values()) {

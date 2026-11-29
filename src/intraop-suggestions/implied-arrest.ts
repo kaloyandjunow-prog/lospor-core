@@ -10,7 +10,8 @@ import type { LogEvent } from "../intraop-types"
  * to its card ("Done", "Not now") keeps pointing at it.
  *
  * It is only made when no arrest is open: a "Cardiac arrest" already logged and not yet ended by ROSC or death covers
- * every CPR after it, and a CPR again after ROSC is a new arrest.
+ * every CPR after it, and a CPR again after ROSC is a new arrest. An arrest logged after the CPR, before ROSC or death, is the
+ * same arrest: it takes the place of the implied one, so there is one card and one set of timers, not two.
  */
 export const IMPLIED_ARREST_PREFIX = "implied-arrest:"
 
@@ -21,12 +22,18 @@ const isArrest = (event: LogEvent) => (event.type === "complication" || event.ty
 export function withImpliedArrest(log: readonly LogEvent[]): LogEvent[] {
   const ordered = [...log].sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))
   let open = false
+  // The implied arrest still open, which a logged arrest replaces.
+  let openImplied: LogEvent | null = null
   const implied: LogEvent[] = []
   for (const event of ordered) {
-    if (isArrest(event)) open = true
-    else if (event.type === "clinical_event" && event.label != null && ENDS.has(event.label)) open = false
+    if (isArrest(event)) {
+      if (openImplied) implied.splice(implied.indexOf(openImplied), 1)
+      openImplied = null
+      open = true
+    } else if (event.type === "clinical_event" && event.label != null && ENDS.has(event.label)) { open = false; openImplied = null }
     else if (event.type === "clinical_event" && event.label === "CPR started" && !open) {
-      implied.push({ id: `${IMPLIED_ARREST_PREFIX}${event.id}`, ts: event.ts, type: "complication", label: ARREST } as LogEvent)
+      openImplied = { id: `${IMPLIED_ARREST_PREFIX}${event.id}`, ts: event.ts, type: "complication", label: ARREST } as LogEvent
+      implied.push(openImplied)
       open = true
     }
   }

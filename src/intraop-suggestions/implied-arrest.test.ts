@@ -35,7 +35,12 @@ describe("a CPR started without the arrest logged", () => {
 
   it("makes no second arrest when the arrest is logged too, in either order", () => {
     expect(arrestCards([complication("Cardiac arrest", 0), clinical("CPR started", 0.2)])).toHaveLength(1)
-    expect(arrestCards([clinical("CPR started", 0), complication("Cardiac arrest", 0.2)])).toHaveLength(2)
+    // The arrest logged after the CPR is the same arrest: one card, at the arrest, and one set of timers.
+    const cprFirst = [clinical("CPR started", 0), complication("Cardiac arrest", 0.2)]
+    expect(arrestCards(cprFirst)).toHaveLength(1)
+    expect(arrestCards(cprFirst)[0]!.key.startsWith(`card:${IMPLIED_ARREST_PREFIX}`)).toBe(false)
+    const timers = dueTimers(cprFirst, { ...context(3), startedAt: at(-10) } as never).filter(item => item.kind === "arrestRhythmCheck")
+    expect(timers).toHaveLength(1)
   })
 
   it("covers every CPR in the same arrest, and makes a new arrest for a CPR after ROSC", () => {

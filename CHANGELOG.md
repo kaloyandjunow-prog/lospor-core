@@ -15,13 +15,15 @@ stored column.
   closing the question leaves it running), `intraopClockSpanEnd` (the clock alone stretches the chart of an open case no further
   than 48 hours past its start, an entry charted later still gives it its length) and `formatCaseDuration` ("2 h 15 min", English
   units in every language).
-- **Something still running at the case end** is a blocker, `running_at_case_end`: an infusion, agent or fluid that ran and was
-  neither stopped nor marked as continuing after the case.
+- **Something still running at the case end** is a blocker, `running_at_case_end`: an infusion, agent, fluid or the gas settings that
+  ran and were neither stopped nor marked as continuing after the case. Jet ventilation is left out, since End case offers no stop
+  for it on either client.
 - **`diagnosesFreeText`** in the preop section settings, with its profile row `DIAGNOSES_FREE_TEXT`, `isDiagnosisFreeTextAllowed` and
   `isTypedDiagnosis`: a diagnosis or comorbidity may be typed as written when it is not in the ICD-10 list, where the hospital
   turns it on. Off unless turned on.
 - **A CPR started without the arrest logged is an arrest** (`intraop-suggestions/implied-arrest`): the arrest card and its two-minute
-  rhythm check and adrenaline timers wait for it, at the CPR's own time, without storing anything in the record.
+  rhythm check and adrenaline timers wait for it, at the CPR's own time, without storing anything in the record. An arrest logged
+  after the CPR, before ROSC or death, takes its place: one card and one set of timers, not two.
 
 ### Changed
 

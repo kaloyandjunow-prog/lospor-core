@@ -228,6 +228,13 @@ describe("what is still running at the case end (10.9.0)", () => {
     expect(evaluateIntraopReadiness(intraop([infusionStart, continuing])).blockers.map(issue => issue.code)).not.toContain("running_at_case_end")
   })
 
+  it("leaves jet ventilation out: End case offers no stop for it, so it would block leaving for good", () => {
+    const jet: LogEvent = { id: "j1", ts: at(5), type: "jet_start" } as LogEvent
+    expect(intraopRunningAtEnd([jet], at(60))).toEqual([])
+    const gas: LogEvent = { id: "g1", ts: at(5), type: "gas_start" } as LogEvent
+    expect(intraopRunningAtEnd([gas], at(60))).toEqual([{ kind: "gas", key: "gas" }])
+  })
+
   it("does not count what had not started by the end, and counts each item once", () => {
     const later: LogEvent = { ...infusionStart, id: "i9", ts: at(70), infId: "other", name: "Remifentanil" }
     expect(intraopRunningAtEnd([infusionStart, later], at(60))).toEqual([{ kind: "infusion", key: "prop" }])
