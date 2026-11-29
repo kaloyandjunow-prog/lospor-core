@@ -1,5 +1,5 @@
 import { sortIntraopEvents } from "./intraop-engine"
-import { intraopItemRef, type IntraopItemKind } from "./intraop-commands"
+import { intraopItemRef, intraopRunningItemsAt, type IntraopItemKind } from "./intraop-commands"
 import type { LogEvent } from "./intraop-types"
 
 /**
@@ -145,4 +145,24 @@ export function intraopPointMenu(event: LogEvent, context: Pick<IntraopMenuConte
 export function intraopMenuItemOf(event: LogEvent): { kind: IntraopItemKind; key: string } | null {
   const ref = intraopItemRef(event)
   return ref ? { kind: ref.kind, key: ref.key } : null
+}
+
+/**
+ * What is still running at the case end (10.9.0): an infusion, a fluid, an agent or the gas settings that started and has no
+ * stop by then. Read with the same rules as the chart and End case (`intraopRunningItemsAt`): an agent started without
+ * "concurrent" ends the one before it, and an agent stop with no name stops whatever agent runs, so an older record never
+ * shows an agent as running when nothing is. End case asks about each (stopped, or continuing after the case, flagged).
+ * Left out: jet ventilation, which End case offers no stop for, and an item whose stop is charted after the end -- that stop
+ * is its own question (an entry after the end), so the same item is not asked about twice.
+ */
+export function intraopRunningAtEnd(events: LogEvent[], endedAt: string | Date): { kind: IntraopItemKind; key: string }[] {
+  const endMs = ms(endedAt)
+  const stoppedAfterEnd = new Set<string>()
+  for (const event of events) {
+    const ref = intraopItemRef(event)
+    if (ref?.role === "stop" && ms(event.ts) > endMs) stoppedAfterEnd.add(`${ref.kind}:${ref.key}`)
+  }
+  return intraopRunningItemsAt(events, endedAt)
+    .filter(item => item.kind !== "jet" && !stoppedAfterEnd.has(`${item.kind}:${item.key}`))
+    .map(item => ({ kind: item.kind, key: item.key }))
 }
