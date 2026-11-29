@@ -57,7 +57,7 @@ stored column.
 ### Tests
 
 - New `intraop-commands.test.ts` (the three past-start functions), `implied-arrest.test.ts`, `time-entry-case.test.ts`; additions to
-  `intraop-planned-and-confirm`, `ehr-import-review`, `preop-orders` and `postop-pain` (the PAED words).
+  `intraop-planned-and-confirm`, `ehr-import-review`, `preop-orders` and `postop-pain` (the PAED words); `case-team.test.ts` (doctor and nurses on a row).
 
 ## [10.8.0] - 2026-11-23
 
