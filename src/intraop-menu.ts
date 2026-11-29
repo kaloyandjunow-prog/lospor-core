@@ -15,9 +15,13 @@ export type IntraopMenuAction =
   | "change_dose"
   | "change_syringe"
   | "switch_agent"
+  // A second agent beside the one that runs (10.9.1).
+  | "second_agent"
   | "fix_start"
   | "fix_end"
   | "resume"
+  // Resume from the moment it was stopped, as if it had not been (10.9.1).
+  | "resume_from_stop"
   | "delete_here"
   | "delete_whole"
   // A cell after now.
@@ -81,7 +85,7 @@ function doseActions(kind: IntraopItemKind, run: Run): IntraopMenuAction[] {
   const fluidByVolume = kind === "fluid" && run.start.fluidEntryMode !== "RATE" && !run.start.rate
   if (!fluidByVolume) actions.push("change_dose")
   if (kind === "infusion") actions.push("change_syringe")
-  if (kind === "agent") actions.push("switch_agent")
+  if (kind === "agent") actions.push("switch_agent", "second_agent")
   return actions
 }
 
@@ -125,7 +129,7 @@ export function intraopContinuousMenu(
 
   if (stoppedBeforeCell || stopsInCell) {
     const actions: IntraopMenuAction[] = []
-    if (endMs == null) actions.push("resume")
+    if (endMs == null) actions.push("resume", "resume_from_stop")
     actions.push("fix_start", "fix_end", ...deleteHere, "delete_whole")
     return actions
   }
