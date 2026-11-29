@@ -1,5 +1,40 @@
 # Changelog - LOSPOR Core
 
+## [10.9.0] - 2026-11-29
+
+Rules for times inside a case, for a case charted afterwards, and for what may block leaving intraop. Nothing here changes a
+stored column.
+
+### Added
+
+- **`instantWithinCase`** (`time-entry`): a time of day typed inside a case is the first such time at or after the case start, and
+  not after its end (or, while it runs, not after now plus five minutes). A case that started at 23:50 and a time of 00:05 is the next
+  day; 23:55 is five minutes after the start, never a day later; a time before the start belongs to no day of the case and is `null`,
+  for the field to say so. Without a start it is the latest such time not after now.
+- **A case charted afterwards** (`intraop-commands`): `startAsksForEnd` (a start 12 hours back or more asks whether the case has ended;
+  closing the question leaves it running), `intraopClockSpanEnd` (the clock alone stretches the chart of an open case no further
+  than 48 hours past its start, an entry charted later still gives it its length) and `formatCaseDuration` ("2 h 15 min", English
+  units in every language).
+- **Something still running at the case end** is a blocker, `running_at_case_end`: an infusion, agent or fluid that ran and was
+  neither stopped nor marked as continuing after the case.
+- **`diagnosesFreeText`** in the preop section settings, with its profile row `DIAGNOSES_FREE_TEXT`, `isDiagnosisFreeTextAllowed` and
+  `isTypedDiagnosis`: a diagnosis or comorbidity may be typed as written when it is not in the ICD-10 list, where the hospital
+  turns it on. Off unless turned on.
+- **A CPR started without the arrest logged is an arrest** (`intraop-suggestions/implied-arrest`): the arrest card and its two-minute
+  rhythm check and adrenaline timers wait for it, at the CPR's own time, without storing anything in the record.
+
+### Changed
+
+- Open stops and entries after the case end block leaving intraop, not only finalising.
+- **PAED answers** read Не / Леко / Умерено / Силно / Изключително, and the Bulgarian items are asked plainly ("Осъществява зрителен
+  контакт", "Целенасочено движение на крайниците").
+- **EHR import review:** the hospital system's sex is the first choice over a typed one.
+
+### Tests
+
+- New `intraop-commands.test.ts` (the three past-start functions), `implied-arrest.test.ts`, `time-entry-case.test.ts`; additions to
+  `intraop-planned-and-confirm`, `ehr-import-review`, `preop-orders` and `postop-pain` (the PAED words).
+
 ## [10.8.0] - 2026-11-23
 
 The intraop chart's rules move into Core, so the web, the phone and the API edit a case's timeline the same way. Core
