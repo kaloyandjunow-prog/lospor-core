@@ -134,6 +134,7 @@
     "./clinical-display": "./src/clinical-display.ts",
     "./deployment-capabilities": "./src/deployment-capabilities.ts",
     "./clinical-zone": "./src/clinical-zone.ts",
+    "./case-team": "./src/case-team.ts",
     "./save-progression": "./src/save-progression.ts",
     "./case-close-window": "./src/case-close-window.ts",
     "./selector-pagination": "./src/selector-pagination.ts",

@@ -7,6 +7,8 @@ stored column.
 
 ### Added
 
+- `@lospor/core/case-team`: `caseTeamLabel(doctor, nurses, locale)`, who is on a case as the dashboard row says it.
+
 - **`instantWithinCase`** (`time-entry`): a time of day typed inside a case is the first such time at or after the case start, and
   not after its end (or, while it runs, not after now plus five minutes). A case that started at 23:50 and a time of 00:05 is the next
   day; 23:55 is five minutes after the start, never a day later; a time before the start belongs to no day of the case and is `null`,
