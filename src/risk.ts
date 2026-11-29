@@ -1,3 +1,5 @@
+import { parseLabValue } from "./labs"
+
 export type CodedTag = { code?: string; sub?: string; label?: string }
 export type CodedMed = { inn?: string; atcCode?: string; label?: string }
 export type LabEntry = { test: string; value?: string; unit?: string }
@@ -124,8 +126,9 @@ export function suggestRcriInsulinDM(comorbidities: CodedTag[], medications: Cod
 export function suggestRcriCreatinine(labResults: LabEntry[]): boolean {
   const entry = labResults.find(lab => lab.test === "Creatinine")
   if (!entry?.value) return false
-  const value = parseFloat(entry.value)
-  if (!Number.isFinite(value)) return false
+  // A comma decimal as printed here ("2,5" mg/dL); parseFloat read it as 2 and lost the point (10.9.0).
+  const value = parseLabValue(entry.value)
+  if (value == null) return false
   if (entry.unit === "mg/dL") return value > 2.0
   return value > 177
 }

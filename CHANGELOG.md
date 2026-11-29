@@ -32,6 +32,11 @@ stored column.
   контакт", "Целенасочено движение на крайниците").
 - **EHR import review:** the hospital system's sex is the first choice over a typed one.
 
+### Fixed
+
+- **RCRI creatinine** reads a comma decimal as printed here: "2,5" mg/dL was read as 2 and lost the RCRI point; a value with text
+  beside it ("2.5 (H)") is no longer taken as a number (`parseLabValue`, as everywhere else).
+
 ### Tests
 
 - New `intraop-commands.test.ts` (the three past-start functions), `implied-arrest.test.ts`, `time-entry-case.test.ts`; additions to
