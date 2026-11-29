@@ -228,6 +228,22 @@ describe("what is still running at the case end (10.9.0)", () => {
     expect(evaluateIntraopReadiness(intraop([infusionStart, continuing])).blockers.map(issue => issue.code)).not.toContain("running_at_case_end")
   })
 
+  it("reads agents as the chart does: a switch ends the agent before it, and a stop with no name stops whatever runs", () => {
+    const sevo: LogEvent = { id: "a1", ts: at(5), type: "agent_start", name: "Sevoflurane" } as LogEvent
+    const des: LogEvent = { id: "a2", ts: at(20), type: "agent_start", name: "Desflurane" } as LogEvent
+    const stop: LogEvent = { id: "a3", ts: at(50), type: "agent_stop" } as LogEvent
+    expect(intraopRunningAtEnd([sevo, des, stop], at(60))).toEqual([])
+    expect(intraopRunningAtEnd([sevo, des], at(60))).toEqual([{ kind: "agent", key: "Desflurane" }])
+  })
+
+  it("does not ask about an item whose stop is planned after the end: that stop is its own question", () => {
+    const plannedStop: LogEvent = { ...infusionStop, ts: at(90) }
+    expect(intraopRunningAtEnd([infusionStart, plannedStop], at(60))).toEqual([])
+    const codes = evaluateIntraopReadiness(intraop([infusionStart, plannedStop])).blockers.map(issue => issue.code)
+    expect(codes).toContain("entries_after_case_end")
+    expect(codes).not.toContain("running_at_case_end")
+  })
+
   it("leaves jet ventilation out: End case offers no stop for it, so it would block leaving for good", () => {
     const jet: LogEvent = { id: "j1", ts: at(5), type: "jet_start" } as LogEvent
     expect(intraopRunningAtEnd([jet], at(60))).toEqual([])

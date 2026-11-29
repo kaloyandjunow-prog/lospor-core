@@ -66,4 +66,11 @@ describe("a time of day inside a case", () => {
     expect(clockTimeFromHhmm("12:60")).toBeNull()
     expect(clockTimeFromHhmm("12")).toBeNull()
   })
+
+  it("takes the start minute itself when the case was started with seconds, as with Start now (10.9.0)", () => {
+    const startedAt = new Date("2026-11-25T21:50:37.000Z") // 23:50:37 in Sofia
+    const now = new Date("2026-11-25T22:10:00.000Z")
+    expect(instantWithinCase({ hour: 23, minute: 50 }, { timeZone: "Europe/Sofia", startedAt, now })?.toISOString()).toBe("2026-11-25T21:50:00.000Z")
+    expect(instantWithinCase({ hour: 23, minute: 49 }, { timeZone: "Europe/Sofia", startedAt, now })).toBeNull()
+  })
 })

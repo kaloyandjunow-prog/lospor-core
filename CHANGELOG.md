@@ -39,6 +39,14 @@ stored column.
 
 ### Fixed
 
+- **Running at the case end** reads agents as the chart and End case do (a switch ends the agent before it, a stop with no
+  name stops whatever runs), so an older record is not blocked by an agent that is not running; an item whose stop is charted
+  after the end is asked about once, as an entry after the end.
+- **Arrest doses:** a dose moved by hand still counts for the next one (a new number, and amiodarone 150 mg after a 300 mg); a
+  chart drag makes it exact as the menu does; the doses of a CPR charted without the arrest are spread at ROSC or Death; an
+  arrest logged after the CPR is taken into it, so its card, its answers and its doses go on.
+- **A time typed at the case's start minute** is taken when the case was started with seconds (Start now).
+- **RCRI creatinine** counts a value with a unit or flag beside it ("250 H", "2,6 mg/dL") by its number again.
 - **An arrest dose moved by hand is exact**: moving it (`intraopMoveEvent`, Fix start/end) takes away its approximate mark, so a
   later ROSC or Death no longer spreads it over the arrest and the export carries the time the clinician set.
 - **RCRI creatinine** reads a comma decimal as printed here: "2,5" mg/dL was read as 2 and lost the RCRI point; a value with text

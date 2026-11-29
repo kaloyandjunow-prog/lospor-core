@@ -11,7 +11,9 @@ import type { LogEvent } from "../intraop-types"
  *
  * It is only made when no arrest is open: a "Cardiac arrest" already logged and not yet ended by ROSC or death covers
  * every CPR after it, and a CPR again after ROSC is a new arrest. An arrest logged after the CPR, before ROSC or death, is the
- * same arrest: it takes the place of the implied one, so there is one card and one set of timers, not two.
+ * same arrest: it is taken into the implied one, which goes on (10.9.0). There is one card and one set of timers, not two, and
+ * the answers already given on the card, the doses tapped on it and their numbering are kept. The logged arrest stays in the
+ * record and on the chart; only the cards, the timers and the spreading of the doses read it as part of the implied one.
  */
 export const IMPLIED_ARREST_PREFIX = "implied-arrest:"
 
@@ -22,13 +24,14 @@ const isArrest = (event: LogEvent) => (event.type === "complication" || event.ty
 export function withImpliedArrest(log: readonly LogEvent[]): LogEvent[] {
   const ordered = [...log].sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))
   let open = false
-  // The implied arrest still open, which a logged arrest replaces.
+  // The implied arrest still open, which a logged arrest is taken into.
   let openImplied: LogEvent | null = null
   const implied: LogEvent[] = []
+  // Logged arrests taken into an implied one.
+  const absorbed = new Set<string>()
   for (const event of ordered) {
     if (isArrest(event)) {
-      if (openImplied) implied.splice(implied.indexOf(openImplied), 1)
-      openImplied = null
+      if (openImplied) absorbed.add(event.id)
       open = true
     } else if (event.type === "clinical_event" && event.label != null && ENDS.has(event.label)) { open = false; openImplied = null }
     else if (event.type === "clinical_event" && event.label === "CPR started" && !open) {
@@ -37,5 +40,6 @@ export function withImpliedArrest(log: readonly LogEvent[]): LogEvent[] {
       open = true
     }
   }
-  return implied.length === 0 ? [...log] : [...log, ...implied]
+  if (implied.length === 0) return [...log]
+  return [...log.filter(event => !absorbed.has(event.id)), ...implied]
 }

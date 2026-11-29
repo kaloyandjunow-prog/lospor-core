@@ -154,7 +154,8 @@ export function instantWithinCase(
     .filter((instant): instant is Date => instant !== null)
     .sort((a, b) => a.getTime() - b.getTime())
   if (options.startedAt) {
-    const startMs = options.startedAt.getTime()
+    // At minute precision: a case started with "now" at 23:50:37 starts in the minute 23:50, and 23:50 typed is in it.
+    const startMs = options.startedAt.getTime() - (((options.startedAt.getTime() % 60_000) + 60_000) % 60_000)
     return candidates.find(instant => instant.getTime() >= startMs && instant.getTime() <= upper) ?? null
   }
   return [...candidates].reverse().find(instant => instant.getTime() <= upper) ?? null
