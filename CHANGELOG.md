@@ -1,5 +1,26 @@
 # Changelog - LOSPOR Core
 
+## [10.9.1] - 2026-11-30
+
+Resuming what was stopped, one rule for everything that continues. Nothing here changes a stored column.
+
+### Added
+
+- **`intraop-resume`**: `intraopResume` (Resume from now: a new start of the same at the clicked cell, with what it started with; the gap
+  stays) and `intraopResumeFromStop` (the stop taken away, so it runs on as if it had not stopped), for an agent, the gas, jet
+  ventilation, an infusion and a fluid. A fluid on a bag starts again with what was left in it (`intraopBagRemainingMl`: the bag less
+  what the stop says was given), not with the full bag; an empty bag is refused. A fluid on a rate starts again at the same rate.
+- **The menu of a stopped item** offers `resume_from_stop` after `resume`; **a running agent's menu** offers `second_agent` (start a
+  second agent beside it).
+
+### Changed
+
+- Resume's words are "Възобнови" / "Resume": "Resume from now" and "Resume from the stop" (was "Продължи").
+
+### Tests
+
+- `intraop-resume.test.ts` (both ways for every kind, the bag, the rate, the refusals); the menu tests follow the new actions.
+
 ## [10.9.0] - 2026-11-29
 
 Rules for times inside a case, for a case charted afterwards, and for what may block leaving intraop. Nothing here changes a
