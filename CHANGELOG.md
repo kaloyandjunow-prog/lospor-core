@@ -25,6 +25,11 @@ stored column.
   rhythm check and adrenaline timers wait for it, at the CPR's own time, without storing anything in the record. An arrest logged
   after the CPR, before ROSC or death, takes its place: one card and one set of timers, not two.
 
+- **`clinical-zone`**: the zone a case's wall clock is read and written in. `clinicalTimeZone(saved)` is the case's own saved
+  zone, else the zone the deployment declares (`setDeploymentClockZone`, read from `clock.zone` in the capabilities by
+  `parseClockZone`), else the device's. A case keeps the zone it was started in for good; on Hospital every new case starts in
+  the hospital's zone; serverless declares none, so nothing changes there.
+
 ### Changed
 
 - Open stops and entries after the case end block leaving intraop, not only finalising.
