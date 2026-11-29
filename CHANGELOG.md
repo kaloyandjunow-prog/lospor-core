@@ -39,6 +39,8 @@ stored column.
 
 ### Fixed
 
+- **An arrest dose moved by hand is exact**: moving it (`intraopMoveEvent`, Fix start/end) takes away its approximate mark, so a
+  later ROSC or Death no longer spreads it over the arrest and the export carries the time the clinician set.
 - **RCRI creatinine** reads a comma decimal as printed here: "2,5" mg/dL was read as 2 and lost the RCRI point; a value with text
   beside it ("2.5 (H)") is no longer taken as a number (`parseLabValue`, as everywhere else).
 

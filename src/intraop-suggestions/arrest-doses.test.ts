@@ -117,3 +117,22 @@ describe("doses tapped after the arrest already ended", () => {
     expect(approximateArrestDoses(log, arrest, "Epinephrine / Adrenaline").map(dose => dose.ts)).toEqual([at(0), at(5)])
   })
 })
+
+describe("an arrest dose moved by hand (10.9.0)", () => {
+  it("is exact from then on: it loses its approximate mark, and a later ROSC does not move it", async () => {
+    const { intraopMoveEvent } = await import("../intraop-edits")
+    const { arrestEndRespace } = await import("./arrest-doses")
+    const t0 = Date.parse("2026-11-02T10:00:00.000Z")
+    const at = (minutes: number) => new Date(t0 + minutes * 60_000).toISOString()
+    const arrest = { id: "arr", ts: at(0), type: "complication", label: "Cardiac arrest" } as never
+    const dose = { id: "arrest-dose-epinephrine-arr-1", ts: at(0), type: "drug", name: "Epinephrine / Adrenaline", dose: "1", unit: "mg", timeApproximate: true } as never
+    const moved = intraopMoveEvent([arrest, dose], "arrest-dose-epinephrine-arr-1", at(3), { now: at(20), startedAt: at(-30) } as never)
+    expect(moved.ok).toBe(true)
+    if (!moved.ok) return
+    const exact = moved.events.find(event => event.id === "arrest-dose-epinephrine-arr-1")!
+    expect(exact.timeApproximate).toBeUndefined()
+    expect(exact.ts).toBe(at(3))
+    const rosc = { id: "rosc", ts: at(12), type: "clinical_event", label: "ROSC" } as never
+    expect(arrestEndRespace(moved.events, [...moved.events, rosc]).update).toEqual([])
+  })
+})
