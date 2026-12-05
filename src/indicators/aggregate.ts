@@ -136,6 +136,13 @@ export type IndicatorsReport = {
 /** Apfel 1999: predicted PONV incidence by number of risk factors. */
 export const APFEL_PREDICTED: Readonly<Record<number, number>> = { 0: 0.1, 1: 0.21, 2: 0.39, 3: 0.61, 4: 0.79 }
 
+/** Adds to a group in place (10.10): copying the group for every row made the grouping grow with the square of the cases. */
+function addTo<K, V>(groups: Map<K, V[]>, key: K, value: V): void {
+  const list = groups.get(key)
+  if (list) list.push(value)
+  else groups.set(key, [value])
+}
+
 function hidden(count: number): number | null {
   return count > 0 && count < SUPPRESS_BELOW ? null : count
 }
@@ -181,7 +188,7 @@ function turnovers(rows: readonly IndicatorRow[]): Map<string, number[]> {
   const byTheatre = new Map<string, IndicatorRow[]>()
   for (const row of rows) {
     if (!row.theatreId) continue
-    byTheatre.set(row.theatreId, [...(byTheatre.get(row.theatreId) ?? []), row])
+    addTo(byTheatre, row.theatreId, row)
   }
   const result = new Map<string, number[]>()
   for (const [theatreId, list] of byTheatre) {
@@ -230,12 +237,12 @@ export function aggregateIndicators(
 
   // Time
   const byProcedure = new Map<string, number[]>()
-  for (const row of rows) if (row.procedure && row.durationMin != null) byProcedure.set(row.procedure, [...(byProcedure.get(row.procedure) ?? []), row.durationMin])
+  for (const row of rows) if (row.procedure && row.durationMin != null) addTo(byProcedure, row.procedure, row.durationMin)
   const gaps = turnovers(rows)
 
   // Drugs, per anaesthesiologist
   const byClinician = new Map<string, IndicatorRow[]>()
-  for (const row of rows) byClinician.set(row.assigneeId, [...(byClinician.get(row.assigneeId) ?? []), row])
+  for (const row of rows) addTo(byClinician, row.assigneeId, row)
   const clinicianIds = [...byClinician.keys()].sort()
   const clinicians: ClinicianOpioids[] = clinicianIds
     .map((id, index) => {
