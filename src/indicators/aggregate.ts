@@ -118,6 +118,8 @@ export type IndicatorsReport = {
     ponv: Share
     /** Observed PONV by Apfel score, against what the score predicts (Apfel 1999). */
     ponvByApfel: { apfel: number; observed: Share; predicted: number }[]
+    /** PONV seen against what the patients' Apfel scores predict (10.10): above 1, more than their risk explains. */
+    ponvObservedExpected: ObservedExpected
     emergenceDelirium: Share
     /** Each recovery score on its own scale: Aldrete 0-10, Steward 0-6. */
     aldreteScore: Spread
@@ -136,11 +138,27 @@ export type IndicatorsReport = {
 /** Apfel 1999: predicted PONV incidence by number of risk factors. */
 export const APFEL_PREDICTED: Readonly<Record<number, number>> = { 0: 0.1, 1: 0.21, 2: 0.39, 3: 0.61, 4: 0.79 }
 
+/** Cases with PONV against the number expected; null below five cases with both an Apfel score and an answer. */
+export type ObservedExpected = { of: number; observed: number | null; expected: number | null; ratio: number | null }
+
+function observedExpectedPonv(withPonv: readonly IndicatorRow[]): ObservedExpected {
+  const scored = withPonv.filter(row => row.apfel != null && APFEL_PREDICTED[row.apfel] != null)
+  if (scored.length < SUPPRESS_BELOW) return { of: scored.length, observed: null, expected: null, ratio: null }
+  const observed = scored.filter(row => row.ponv === true).length
+  const expected = scored.reduce((sum, row) => sum + APFEL_PREDICTED[row.apfel!], 0)
+  return { of: scored.length, observed, expected: Math.round(expected * 10) / 10, ratio: expected > 0 ? Math.round((observed / expected) * 100) / 100 : null }
+}
+
 /** Adds to a group in place (10.10): copying the group for every row made the grouping grow with the square of the cases. */
 function addTo<K, V>(groups: Map<K, V[]>, key: K, value: V): void {
   const list = groups.get(key)
   if (list) list.push(value)
   else groups.set(key, [value])
+}
+
+/** The day a case started, in its own timezone (10.10); a summary from before version 4 has only the UTC instant. */
+export function caseDay(row: Pick<IndicatorRow, "day" | "startedAt">): string {
+  return row.day ?? row.startedAt.slice(0, 10)
 }
 
 function hidden(count: number): number | null {
@@ -198,7 +216,8 @@ function turnovers(rows: readonly IndicatorRow[]): Map<string, number[]> {
       const previous = sorted[index - 1]
       if (!previous.endedAt) continue
       const gap = (Date.parse(sorted[index].startedAt) - Date.parse(previous.endedAt)) / 60_000
-      if (gap > 0 && gap <= 240 && sorted[index].startedAt.slice(0, 10) === previous.startedAt.slice(0, 10)) gaps.push(Math.round(gap))
+      // The same day where the hospital is, not in UTC: a case at 01:30 is not the day before's.
+      if (gap > 0 && gap <= 240 && caseDay(sorted[index]) === caseDay(previous)) gaps.push(Math.round(gap))
     }
     result.set(theatreId, gaps)
   }
@@ -292,8 +311,8 @@ export function aggregateIndicators(
     cases: n,
     suppressBelow: SUPPRESS_BELOW,
     activity: {
-      byMonth: tally(rows.map(row => row.startedAt.slice(0, 7))).sort((left, right) => left.key.localeCompare(right.key)),
-      byWeek: tally(rows.map(row => isoWeek(row.startedAt))).sort((left, right) => left.key.localeCompare(right.key)),
+      byMonth: tally(rows.map(row => caseDay(row).slice(0, 7))).sort((left, right) => left.key.localeCompare(right.key)),
+      byWeek: tally(rows.map(row => isoWeek(caseDay(row)))).sort((left, right) => left.key.localeCompare(right.key)),
       byMode: tally(rows.map(row => row.mode)),
       byTechnique: tally(rows.flatMap(row => row.techniques)),
       heatmap,
@@ -373,6 +392,7 @@ export function aggregateIndicators(
         observed: count(row => row.ponv === true, withPonv.filter(row => row.apfel === apfel)),
         predicted: APFEL_PREDICTED[apfel],
       })),
+      ponvObservedExpected: observedExpectedPonv(withPonv),
       emergenceDelirium: count(row => row.emergenceDelirium === true, rows.filter(row => row.emergenceDelirium != null)),
       aldreteScore: spread(rows.filter(row => row.recoveryScale === "ALDRETE").map(row => row.recoveryScore)),
       stewardScore: spread(rows.filter(row => row.recoveryScale === "STEWARD").map(row => row.recoveryScore)),
