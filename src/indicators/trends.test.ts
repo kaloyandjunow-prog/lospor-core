@@ -6,6 +6,10 @@ import {
   indicatorTrends,
   monthsBetween,
   summarizeCaseIndicators,
+  TREND_FIGURES,
+  TREND_SECTIONS,
+  trendHypotension,
+  trendValue,
   type CaseIndicatorInput,
   type IndicatorRow,
 } from "./index"
@@ -94,5 +98,29 @@ describe("trends by month and year (10.10)", () => {
 
   it("is empty with nothing recorded", () => {
     expect(indicatorTrends([], { config, through: "2026-06" })).toEqual({ months: [], years: [] })
+  })
+})
+
+describe("the trend figures both apps draw (10.10)", () => {
+  const rows = Array.from({ length: 10 }, (_, index) => row(`2026-07-${String(index + 1).padStart(2, "0")}T08:00:00Z`, { asa: index < 4 ? "III" : "II" }))
+  const [july] = indicatorTrends(rows, { config, through: "2026-07" }).months
+
+  it("reads every listed figure, each in its section, with no figure twice", () => {
+    expect(new Set(TREND_FIGURES.map(figure => figure.id)).size).toBe(TREND_FIGURES.length)
+    for (const figure of TREND_FIGURES) {
+      expect(TREND_SECTIONS).toContain(figure.section)
+      expect(() => trendValue(july, figure.id)).not.toThrow()
+    }
+  })
+
+  it("gives a share as a percentage with what it was counted from, and a median with its middle half", () => {
+    expect(trendValue(july, "asa3OrAbove")).toEqual({ value: 40, count: 4, of: 10 })
+    expect(trendValue(july, "duration")).toEqual({ value: 60, low: 60, high: 60, of: 10 })
+    expect(trendValue(july, "cases")).toEqual({ value: 10 })
+  })
+
+  it("gives hypotension per age band", () => {
+    expect(trendHypotension(july, "ADULT").withHypotension.of).toBe(0)
+    expect(trendHypotension(july, "NO_SUCH_BAND").withHypotension.value).toBeNull()
   })
 })
