@@ -317,12 +317,19 @@ function visible(row: RowDef, context: RowContext): boolean {
 }
 
 /**
- * A drug given from a card folds into one greyed row per dose, each with its tick, and the card proposes another dose in a
- * fresh row below them (not once the running total has reached its maximum). Other rows stay one row each.
+ * What a clinician can do again from a card: a drug, an infusion, a fluid, a shock, a stop, an airway or a line, a logged
+ * event. Not a question, a relabel, "also log", "open card" or the resolve row (answers, done once), and not oxygen (a
+ * state the card already refuses to set twice).
+ */
+const REPEATABLE = new Set<RowDef["kind"]>(["drug", "infusion", "fluid", "shock", "stop", "airway", "access", "event"])
+
+/**
+ * An action taken from a card folds into one greyed row per time it was done, each with its tick, and the card offers the
+ * same again in a fresh row below them (not once a drug's running total has reached its maximum). Other rows stay one row each.
  */
 export function withRepeatedDoses(row: ResolvedRow): ResolvedRow[] {
   const doses = row.used?.doses ?? []
-  if (row.kind !== "drug" || doses.length === 0) return [{ ...row, key: row.id }]
+  if (!REPEATABLE.has(row.kind) || doses.length === 0) return [{ ...row, key: row.id }]
   const given = doses.map((dose, index): ResolvedRow => ({
     ...row, key: `${row.id}:dose:${index}`, collapsed: true,
     used: { count: 1, lastTs: dose.ts, lastAmount: dose.amount, lastUnit: dose.unit, doses: [dose] },

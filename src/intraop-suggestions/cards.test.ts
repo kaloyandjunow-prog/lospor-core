@@ -3,7 +3,7 @@ import { CLINICAL_EVENT_CATS, DRUG_CATALOG, FLUID_CATALOG, INFUSION_CATALOG, par
 import { normalizeAdministrationRoute } from "../clinical-rule-vocabulary"
 import { ALL_COMPLICATIONS } from "../complications"
 import type { LogEvent } from "../intraop-types"
-import { resolveCard, type ResolvedCard } from "./cards"
+import { resolveCard, withRepeatedDoses, type ResolvedCard } from "./cards"
 import { SUGGESTION_CARDS, suggestionCardFor } from "./catalogue"
 import type { SuggestionPatient, SuggestionPreop } from "./context"
 
@@ -278,6 +278,23 @@ describe("a drug given from a card folds, and another dose is proposed below it"
     expect(rows.map(item => item.key)).toEqual(["ephedrine:dose:0", "ephedrine:dose:1", "ephedrine:next"])
     expect(rows.slice(0, 2).map(item => item.used?.lastAmount)).toEqual(["10", "5"])
     expect(rows.filter(item => item.used).length).toBe(2)
+  })
+
+  it("every action row folds and offers itself again: a shock too, not only a drug", () => {
+    const shock: LogEvent = { id: "s1", ts: at(2), type: "defibrillation", synchronized: false, energyJ: 200 } as LogEvent
+    const rows = rowsOf(card("Cardiac arrest", { log: [shock] }), "defibrillation")
+    expect(rows.map(item => [item.key, !!item.collapsed, !!item.repeat])).toEqual([["defibrillation:dose:0", true, false], ["defibrillation:next", false, true]])
+    expect(rows[0]?.used?.lastAmount).toBe("200")
+  })
+
+  it("answers and one-off rows stay one row each", () => {
+    for (const kind of ["question", "relabel", "alsoLog", "openCard", "resolve", "memory", "gas"] as const) {
+      const rows = SUGGESTION_CARDS.flatMap(def => def.rows).filter(item => item.kind === kind)
+      expect(rows.length, kind).toBeGreaterThan(0)
+    }
+    const single = withRepeatedDoses({ id: "x", kind: "question", title: { en: "x", bg: "x" }, used: { count: 1, lastTs: at(1), doses: [{ ts: at(1) }] }, def: {} as never })
+    expect(single).toHaveLength(1)
+    expect(single[0]?.collapsed).toBeUndefined()
   })
 
   it("keeps the card out of the waiting list, as any used row does", () => {
