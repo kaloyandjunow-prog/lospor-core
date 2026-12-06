@@ -159,7 +159,7 @@ export type VascularAsk =
   | { field: "depth"; values: readonly string[] }
   | { field: "lumens"; values: readonly string[] }
   | { field: "side"; values: readonly ("R" | "L")[] }
-  | { field: "needle"; values: readonly string[]; colors: Readonly<Record<string, string>> }
+  | { field: "needle"; values: readonly string[]; unit: "mm"; colors: Readonly<Record<string, string>> }
 
 const GAUGE_COLORS: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(PERIPHERAL_GAUGES.map(gauge => [gauge.size, gauge.color])))
 
@@ -167,7 +167,7 @@ const GAUGE_COLORS: Readonly<Record<string, string>> = Object.freeze(Object.from
 const IO_NEEDLE_COLORS: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries(IO_NEEDLES.filter(needle => needle.color).map(needle => [needle.size, needle.color as string])))
 
 export function vascularAsks(type: VascularType, centralType: "CVK" | "PICC" = "CVK"): VascularAsk[] {
-  if (type === "INTRAOSSEOUS") return [{ field: "origin" }, { field: "site", values: IO_SITES }, { field: "side", values: IO_SIDES }, { field: "needle", values: IO_NEEDLES.map(needle => needle.size), colors: IO_NEEDLE_COLORS }]
+  if (type === "INTRAOSSEOUS") return [{ field: "origin" }, { field: "site", values: IO_SITES }, { field: "side", values: IO_SIDES }, { field: "needle", values: IO_NEEDLES.map(needle => needle.size), unit: "mm", colors: IO_NEEDLE_COLORS }]
   if (type === "PERIPHERAL") return [{ field: "origin" }, { field: "size", values: PERIPHERAL_GAUGES.map(gauge => gauge.size), unit: "G", colors: GAUGE_COLORS }]
   if (type === "ARTERIAL") return [{ field: "origin" }, { field: "site", values: ARTERIAL_SITES }, { field: "size", values: ARTERIAL_GAUGES, unit: "G", colors: GAUGE_COLORS }]
   return [
