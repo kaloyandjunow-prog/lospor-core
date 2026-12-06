@@ -252,3 +252,36 @@ describe("what was given since the complication", () => {
     expect(row(resolved, "atropine")?.total).toEqual({ amount: 1, max: 3, unit: "mg" })
   })
 })
+
+describe("a drug given from a card folds, and another dose is proposed below it", () => {
+  const rowsOf = (resolved: ResolvedCard, id: string) => resolved.rows.filter(item => item.id === id)
+
+  it("an untouched drug row is one row with no tick", () => {
+    const [only, ...rest] = rowsOf(card("Hypotension"), "ephedrine")
+    expect(rest).toHaveLength(0)
+    expect(only).toMatchObject({ used: null, key: "ephedrine" })
+    expect(only?.collapsed).toBeUndefined()
+    expect(only?.repeat).toBeUndefined()
+  })
+
+  it("after one dose: the dose, folded with its tick, then a fresh row for the next", () => {
+    const rows = rowsOf(card("Hypotension", { log: [drug("Ephedrine", 1, "10", { unit: "mg" })] }), "ephedrine")
+    expect(rows.map(item => [item.key, !!item.collapsed, !!item.repeat, item.used?.lastAmount ?? null])).toEqual([
+      ["ephedrine:dose:0", true, false, "10"],
+      ["ephedrine:next", false, true, null],
+    ])
+    expect(rows[1]?.prefill?.amount).toBe(10)
+  })
+
+  it("each further dose gets its own folded row and the proposal stays last", () => {
+    const rows = rowsOf(card("Hypotension", { log: [drug("Ephedrine", 1, "10", { unit: "mg" }), drug("Ephedrine", 6, "5", { unit: "mg" })] }), "ephedrine")
+    expect(rows.map(item => item.key)).toEqual(["ephedrine:dose:0", "ephedrine:dose:1", "ephedrine:next"])
+    expect(rows.slice(0, 2).map(item => item.used?.lastAmount)).toEqual(["10", "5"])
+    expect(rows.filter(item => item.used).length).toBe(2)
+  })
+
+  it("keeps the card out of the waiting list, as any used row does", () => {
+    const resolved = card("Hypotension", { log: [drug("Ephedrine", 1, "10", { unit: "mg" })] })
+    expect(resolved.rows.some(item => item.used)).toBe(true)
+  })
+})

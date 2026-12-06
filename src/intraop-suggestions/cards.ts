@@ -157,7 +157,10 @@ export type CardDef = {
 
 /* ---------- resolved, as the screens show it ---------- */
 
-export type RowUse = { count: number; lastTs: string; lastAmount?: string; lastUnit?: string }
+/** One dose, infusion start or the like charted from a row. */
+export type RowDose = { ts: string; amount?: string; unit?: string }
+
+export type RowUse = { count: number; lastTs: string; lastAmount?: string; lastUnit?: string; /** Every entry, oldest first (drug rows list one per dose). */ doses?: RowDose[] }
 
 export type ResolvedRow = {
   id: string
@@ -179,6 +182,12 @@ export type ResolvedRow = {
   }
   /** Charted since the complication: shows ✓ with the last dose and time. */
   used: RowUse | null
+  /** Unique among the card's rows; equals id except on the rows a repeated drug adds. */
+  key?: string
+  /** A drug row that was given: one such row per dose, shown folded and greyed with its tick. */
+  collapsed?: boolean
+  /** The fresh row proposing another dose, below the doses already given. */
+  repeat?: boolean
   /** An escalating row: the step it is on (0-based) and how many there are. */
   step?: { index: number; of: number }
   /** A running total against its maximum. */
@@ -207,7 +216,7 @@ function after(log: LogEvent[], since: string): LogEvent[] {
 function uses(events: LogEvent[], amountOf: (event: LogEvent) => string | undefined = event => event.dose, unitOf: (event: LogEvent) => string | undefined = event => event.unit): RowUse | null {
   if (events.length === 0) return null
   const last = events[events.length - 1]!
-  return { count: events.length, lastTs: last.ts, lastAmount: amountOf(last), lastUnit: unitOf(last) }
+  return { count: events.length, lastTs: last.ts, lastAmount: amountOf(last), lastUnit: unitOf(last), doses: events.map(event => ({ ts: event.ts, amount: amountOf(event), unit: unitOf(event) })) }
 }
 
 function stopTargets(row: Extract<RowDef, { kind: "stop" }>, context: RowContext): LogEvent[] {
@@ -307,6 +316,21 @@ function visible(row: RowDef, context: RowContext): boolean {
   return true
 }
 
+/**
+ * A drug given from a card folds into one greyed row per dose, each with its tick, and the card proposes another dose in a
+ * fresh row below them (not once the running total has reached its maximum). Other rows stay one row each.
+ */
+export function withRepeatedDoses(row: ResolvedRow): ResolvedRow[] {
+  const doses = row.used?.doses ?? []
+  if (row.kind !== "drug" || doses.length === 0) return [{ ...row, key: row.id }]
+  const given = doses.map((dose, index): ResolvedRow => ({
+    ...row, key: `${row.id}:dose:${index}`, collapsed: true,
+    used: { count: 1, lastTs: dose.ts, lastAmount: dose.amount, lastUnit: dose.unit, doses: [dose] },
+  }))
+  const exhausted = row.total != null && row.total.amount >= row.total.max
+  return exhausted ? given : [...given, { ...row, key: `${row.id}:next`, used: null, repeat: true }]
+}
+
 function resolveRow(row: RowDef, context: RowContext): ResolvedRow {
   const base: ResolvedRow = {
     id: row.id,
@@ -367,7 +391,7 @@ export function resolveCard(def: CardDef, context: Omit<RowContext, "now"> & { n
     onset: context.complication.ts,
     ...(def.question ? { question: def.question } : {}),
     ...(def.branches ? { branches: def.branches } : {}),
-    rows: def.rows.filter(row => visible(row, rowContext)).map(row => resolveRow(row, rowContext)),
+    rows: def.rows.filter(row => visible(row, rowContext)).flatMap(row => withRepeatedDoses(resolveRow(row, rowContext))),
   }
 }
 
