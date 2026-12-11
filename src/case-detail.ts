@@ -197,8 +197,6 @@ export type CaseDetailPreopDto = Record<string, unknown> & {
   fastingIntake?: { category: string; lastAt: string }[] | null
   /** An emergency whose last intake nobody knows (10.14.0). */
   fastingIntakeUnknown?: boolean | null
-  /** The ticked aspiration-risk factors (10.14.0): Core fasting AspirationRiskFactor keys. */
-  aspirationRiskFactors?: string[] | null
   /** The anaesthesia planned at the preop visit (optional): Core preop-plan PlannedAnaesthesia. */
   plannedAnaesthesia?: Record<string, unknown> | null
   labResults: LabResultDto[] | null

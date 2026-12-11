@@ -207,13 +207,17 @@ export type AspirationRiskFactor =
   | "PREGNANCY"
   | "OPIOIDS"
 
-/** The factors the clinician ticks; the first two follow from the case itself. */
-export const ASPIRATION_RISK_TICKS: readonly { key: AspirationRiskFactor; labelEn: string; labelBg: string }[] = Object.freeze([
+/**
+ * The factors read from the record (10.14.0), in the order they are listed.
+ * Nobody ticks them: a diagnosis, a home medication or the pregnancy answer
+ * puts one on the list, and taking it off the record takes it off the list.
+ */
+export const ASPIRATION_RISK_FACTORS: readonly { key: AspirationRiskFactor; labelEn: string; labelBg: string }[] = Object.freeze([
   { key: "GLP1_AGONIST", labelEn: "GLP-1 agonist (semaglutide, tirzepatide…)", labelBg: "GLP-1 агонист (семаглутид, тирзепатид…)" },
   { key: "DIABETIC_GASTROPARESIS", labelEn: "Diabetes with gastroparesis", labelBg: "Диабет с гастропареза" },
   { key: "GERD_HIATAL_HERNIA", labelEn: "Reflux or hiatal hernia", labelBg: "Рефлукс или хиатална херния" },
   { key: "BOWEL_OBSTRUCTION", labelEn: "Bowel obstruction", labelBg: "Чревна непроходимост" },
-  { key: "PREGNANCY", labelEn: "Pregnancy (second half)", labelBg: "Бременност (втора половина)" },
+  { key: "PREGNANCY", labelEn: "Pregnancy", labelBg: "Бременност" },
   { key: "OPIOIDS", labelEn: "Opioids", labelBg: "Опиоиди" },
 ])
 
@@ -228,28 +232,29 @@ export const ASPIRATION_RISK_LABELS: Readonly<Record<AspirationRiskFactor, { en:
   OPIOIDS: { en: "Opioids", bg: "Опиоиди" },
 })
 
-const TICKABLE = new Set<AspirationRiskFactor>(ASPIRATION_RISK_TICKS.map(item => item.key))
-
-/** Only the tickable factors, once each, in the list's order: what a case stores. */
-export function aspirationRiskTicksOf(values: readonly unknown[] | null | undefined): AspirationRiskFactor[] {
-  const chosen = new Set((values ?? []).filter((value): value is AspirationRiskFactor => typeof value === "string" && TICKABLE.has(value as AspirationRiskFactor)))
-  return ASPIRATION_RISK_TICKS.map(item => item.key).filter(key => chosen.has(key))
-}
-
 type Tag = { label?: string | null; sub?: string | null; code?: string | null; icd10Code?: string | null; atcCode?: string | null }
 
 const codeOf = (tag: Tag) => (tag.icd10Code ?? tag.code ?? "").toUpperCase().replace(/\s+/g, "")
 const atcOf = (tag: Tag) => (tag.atcCode ?? tag.code ?? "").toUpperCase().replace(/\s+/g, "")
 const textOf = (tag: Tag) => `${tag.label ?? ""} ${tag.sub ?? ""}`.toLowerCase()
 
+/** A yes to the pregnancy question, in any shape the screens hold the answers in. */
+export function pregnancyOnRecord(answers: unknown): boolean {
+  if (!Array.isArray(answers)) return false
+  return answers.some(raw => {
+    const row = (raw ?? {}) as { stableKey?: unknown; question?: { stableKey?: unknown } | null; state?: unknown; answer?: unknown }
+    const key = row.stableKey ?? row.question?.stableKey
+    return key === "A13_PREGNANCY" && (row.state ?? row.answer) === "YES"
+  })
+}
+
 /**
- * The factors the record already suggests, for the form to offer as ticks.
- * A suggestion only: nothing is ticked for the clinician.
+ * The aspiration-risk factors on the record.
  * GLP-1: ATC A10BJ, tirzepatide A10BX16, or the name. Opioids: ATC N02A.
- * Gastroparesis K31.84 / E1x.4 with a gastroparesis label; reflux K21, hiatal
- * hernia K44; obstruction K56; pregnancy a recorded yes.
+ * Gastroparesis K31.84 or a gastroparesis label; reflux K21, hiatal hernia
+ * K44; obstruction K56; pregnancy a recorded yes.
  */
-export function suggestedAspirationRisks(record: {
+export function aspirationRisksOnRecord(record: {
   diagnoses?: readonly Tag[] | null
   comorbidities?: readonly Tag[] | null
   medications?: readonly Tag[] | null
@@ -264,12 +269,12 @@ export function suggestedAspirationRisks(record: {
   if (conditions.some(tag => /^K2[1]|^K44/.test(codeOf(tag)) || /reflux|рефлукс|hiatal|хиатал/.test(textOf(tag)))) found.add("GERD_HIATAL_HERNIA")
   if (conditions.some(tag => /^K56/.test(codeOf(tag)) || /obstruction|ileus|илеус|непроходим/.test(textOf(tag)))) found.add("BOWEL_OBSTRUCTION")
   if (record.pregnant === true) found.add("PREGNANCY")
-  return ASPIRATION_RISK_TICKS.map(item => item.key).filter(key => found.has(key))
+  return ASPIRATION_RISK_FACTORS.map(item => item.key).filter(key => found.has(key))
 }
 
 /**
  * Why the patient is treated as having a full stomach: an emergency, an
- * unknown last intake, or any ticked factor. Empty means no reason on record.
+ * unknown last intake, or any factor on the record. Empty means no reason.
  */
 export function fullStomachReasons(input: {
   emergency?: boolean | null
@@ -279,7 +284,9 @@ export function fullStomachReasons(input: {
   const reasons: AspirationRiskFactor[] = []
   if (input.emergency === true) reasons.push("EMERGENCY")
   if (input.emergency === true && input.intakeUnknown === true) reasons.push("INTAKE_UNKNOWN")
-  return [...reasons, ...aspirationRiskTicksOf(input.risks)]
+  const known = new Set<AspirationRiskFactor>(ASPIRATION_RISK_FACTORS.map(item => item.key))
+  const risks = new Set((input.risks ?? []).filter((value): value is AspirationRiskFactor => typeof value === "string" && known.has(value as AspirationRiskFactor)))
+  return [...reasons, ...ASPIRATION_RISK_FACTORS.map(item => item.key).filter(key => risks.has(key))]
 }
 
 // ── The ward's order, in words ─────────────────────────────────────────────
@@ -326,6 +333,8 @@ export type FastingOverview = {
   /** An emergency's record, longest wait first; with a start of surgery, whether each was fasted by then. */
   fastedFrom: (FastedFrom & { notFastedAtStart: boolean })[]
   intakeUnknown: boolean
+  /** The aspiration-risk factors on the record (diagnoses, home medications, the pregnancy answer). */
+  risks: AspirationRiskFactor[]
   /** Why the stomach counts as full; empty when nothing on record says so. */
   fullStomach: AspirationRiskFactor[]
 }
@@ -345,9 +354,19 @@ export function fastingOverview(
     adultFasting?: unknown
     fastingIntake?: unknown
     fastingIntakeUnknown?: unknown
-    aspirationRiskFactors?: unknown
+    diagnoses?: unknown
+    comorbidities?: unknown
+    currentMedications?: unknown
+    preopAnswers?: unknown
+    assessmentAnswers?: unknown
   } | null | undefined,
-  opts: { timeZone?: string | null; hospitalHours?: Partial<Record<string, number | null>> | null; surgeryStart?: Date | string | null } = {},
+  opts: {
+    timeZone?: string | null
+    hospitalHours?: Partial<Record<string, number | null>> | null
+    surgeryStart?: Date | string | null
+    /** The pregnancy answer, where the screen holds the answers apart from the preop (the printout's questionnaire). */
+    pregnant?: boolean | null
+  } = {},
 ): FastingOverview {
   const p = preop ?? {}
   const assignments = (value: unknown) => Array.isArray(value)
@@ -367,6 +386,13 @@ export function fastingOverview(
   const record = emergency && (intakes.length > 0 || unknown)
   const start = opts.surgeryStart ? new Date(opts.surgeryStart) : null
   const startMs = start && !Number.isNaN(start.getTime()) ? start.getTime() : null
+  const tags = (value: unknown) => Array.isArray(value) ? value.filter((tag): tag is Tag => !!tag && typeof tag === "object") : []
+  const risks = aspirationRisksOnRecord({
+    diagnoses: tags(p.diagnoses),
+    comorbidities: tags(p.comorbidities),
+    medications: tags(p.currentMedications),
+    pregnant: opts.pregnant ?? (pregnancyOnRecord(p.preopAnswers) || pregnancyOnRecord(p.assessmentAnswers)),
+  })
   return {
     population,
     order: record ? [] : order.sort((a, b) => a.hoursBefore - b.hoursBefore),
@@ -375,6 +401,7 @@ export function fastingOverview(
         .map(row => ({ ...row, notFastedAtStart: startMs != null && row.fastedAt.getTime() > startMs }))
       : [],
     intakeUnknown: record && unknown,
-    fullStomach: fullStomachReasons({ emergency, intakeUnknown: unknown, risks: Array.isArray(p.aspirationRiskFactors) ? p.aspirationRiskFactors : [] }),
+    risks,
+    fullStomach: fullStomachReasons({ emergency, intakeUnknown: unknown, risks }),
   }
 }

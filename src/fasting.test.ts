@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
   ADULT_FASTING_POLICY,
-  aspirationRiskTicksOf,
   fastedFromTimes,
   fastingAssignmentsFor,
   fastingOrderText,
@@ -11,7 +10,8 @@ import {
   isAssignmentBelowPolicy,
   lastIntakeInstant,
   PEDIATRIC_FASTING_POLICY,
-  suggestedAspirationRisks,
+  aspirationRisksOnRecord,
+  pregnancyOnRecord,
   fastingOverview,
 } from "./fasting"
 import { defaultPreopSectionConfig, preopSectionConfigFor } from "./preop-orders"
@@ -58,22 +58,21 @@ describe("nil by mouth for both populations (10.14.0)", () => {
     ])
   })
 
-  it("suggests risk factors from the record but ticks nothing", () => {
-    expect(suggestedAspirationRisks({
+  it("reads the risk factors from the record", () => {
+    expect(aspirationRisksOnRecord({
       medications: [{ label: "Ozempic", atcCode: "A10BJ06" }, { label: "Tramadol", atcCode: "N02AX02" }],
       comorbidities: [{ label: "ГЕРБ", code: "K21.9" }],
       diagnoses: [{ label: "Илеус", code: "K56.7" }],
       pregnant: true,
     })).toEqual(["GLP1_AGONIST", "GERD_HIATAL_HERNIA", "BOWEL_OBSTRUCTION", "PREGNANCY", "OPIOIDS"])
-    expect(suggestedAspirationRisks({})).toEqual([])
+    expect(aspirationRisksOnRecord({})).toEqual([])
   })
 
-  it("treats an emergency, an unknown intake and any tick as a full stomach", () => {
+  it("treats an emergency, an unknown intake and any factor on the record as a full stomach", () => {
     expect(fullStomachReasons({})).toEqual([])
     expect(fullStomachReasons({ emergency: true, intakeUnknown: true, risks: ["OPIOIDS", "NOT_A_FACTOR", "OPIOIDS"] })).toEqual(["EMERGENCY", "INTAKE_UNKNOWN", "OPIOIDS"])
     // Unknown only counts in an emergency: a planned case has an assignment, not a record.
     expect(fullStomachReasons({ intakeUnknown: true })).toEqual([])
-    expect(aspirationRiskTicksOf(["EMERGENCY", "PREGNANCY"])).toEqual(["PREGNANCY"])
   })
 
   it("writes the ward's order in words, shortest first", () => {
@@ -113,8 +112,30 @@ describe("fastingOverview (10.14.0)", () => {
 
   it("keeps an emergency's order when it has no record, and says when nobody knows", () => {
     expect(fastingOverview({ emergencySurgery: true, pediatricFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 1 }] }).order).toHaveLength(1)
-    const unknown = fastingOverview({ emergencySurgery: true, fastingIntakeUnknown: true, aspirationRiskFactors: ["GLP1_AGONIST", "nonsense"] })
+    const unknown = fastingOverview({ emergencySurgery: true, fastingIntakeUnknown: true, currentMedications: [{ label: "Семаглутид", atcCode: "A10BJ06" }] })
     expect(unknown.intakeUnknown).toBe(true)
     expect(unknown.fullStomach).toEqual(["EMERGENCY", "INTAKE_UNKNOWN", "GLP1_AGONIST"])
+  })
+})
+
+describe("aspiration risk from the record (10.14.0)", () => {
+  it("lists what the diagnoses, home medications and pregnancy answer show, with nothing stored", () => {
+    const overview = fastingOverview({
+      diagnoses: [{ label: "Хиатална херния", code: "K44.9" }],
+      currentMedications: [{ label: "Тирзепатид", atcCode: "A10BX16" }],
+      preopAnswers: [{ stableKey: "A13_PREGNANCY", state: "YES" }],
+    })
+    expect(overview.risks).toEqual(["GLP1_AGONIST", "GERD_HIATAL_HERNIA", "PREGNANCY"])
+    expect(overview.fullStomach).toEqual(["GLP1_AGONIST", "GERD_HIATAL_HERNIA", "PREGNANCY"])
+    expect(fastingOverview({ diagnoses: [] }).risks).toEqual([])
+  })
+
+  it("reads the pregnancy answer from the form, the server row or the printed questionnaire", () => {
+    expect(pregnancyOnRecord([{ stableKey: "A13_PREGNANCY", state: "YES" }])).toBe(true)
+    expect(pregnancyOnRecord([{ question: { stableKey: "A13_PREGNANCY" }, state: "YES" }])).toBe(true)
+    expect(pregnancyOnRecord([{ stableKey: "A13_PREGNANCY", answer: "YES" }])).toBe(true)
+    expect(pregnancyOnRecord([{ stableKey: "A13_PREGNANCY", state: "NO" }])).toBe(false)
+    expect(pregnancyOnRecord(null)).toBe(false)
+    expect(fastingOverview({}, { pregnant: true }).risks).toEqual(["PREGNANCY"])
   })
 })
