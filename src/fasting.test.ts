@@ -12,6 +12,7 @@ import {
   lastIntakeInstant,
   PEDIATRIC_FASTING_POLICY,
   suggestedAspirationRisks,
+  fastingOverview,
 } from "./fasting"
 import { defaultPreopSectionConfig, preopSectionConfigFor } from "./preop-orders"
 
@@ -77,7 +78,7 @@ describe("nil by mouth for both populations (10.14.0)", () => {
 
   it("writes the ward's order in words, shortest first", () => {
     expect(fastingOrderText(fastingAssignmentsFor(ADULT_FASTING_POLICY), "bg")).toBe(
-      "Бистри течности: 2 h преди операцията · Мляко: 6 h преди операцията · Лека храна: 6 h преди операцията · Мазна или пържена храна: 8 h преди операцията",
+      "Бистри течности 2 h, мляко 6 h, лека храна 6 h, мазна или пържена храна 8 h преди операцията",
     )
     expect(fastingOrderText([], "en")).toBe("")
   })
@@ -87,5 +88,33 @@ describe("nil by mouth for both populations (10.14.0)", () => {
     expect(preopSectionConfigFor(null, "ADULT").sections.PEDIATRIC_FASTING).toBe(false)
     expect(preopSectionConfigFor(null, "PEDIATRIC").sections.ADULT_FASTING).toBe(false)
     expect(defaultPreopSectionConfig("ADULT").fastingMinimumHours).toBeUndefined()
+  })
+})
+
+describe("fastingOverview (10.14.0)", () => {
+  it("reads a planned adult's order, shortest first", () => {
+    const overview = fastingOverview({ adultFasting: [{ category: "FATTY_MEAL", hoursBefore: 8 }, { category: "CLEAR_FLUIDS", hoursBefore: 2 }] })
+    expect(overview.population).toBe("ADULT")
+    expect(overview.order.map(row => row.category)).toEqual(["CLEAR_FLUIDS", "FATTY_MEAL"])
+    expect(overview.fullStomach).toEqual([])
+  })
+
+  it("reads an emergency's record and flags an intake not fasted from by the start of surgery", () => {
+    const overview = fastingOverview({
+      emergencySurgery: true, adultFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 2 }],
+      fastingIntake: [{ category: "CLEAR_FLUIDS", lastAt: "2026-12-11T04:00:00.000Z" }, { category: "FATTY_MEAL", lastAt: "2026-12-11T04:00:00.000Z" }],
+    }, { timeZone: "Europe/Sofia", surgeryStart: "2026-12-11T07:00:00.000Z" })
+    expect(overview.order).toEqual([])
+    expect(overview.fastedFrom.map(row => [row.category, row.fastedClock, row.notFastedAtStart])).toEqual([
+      ["FATTY_MEAL", "14:00", true], ["CLEAR_FLUIDS", "08:00", false],
+    ])
+    expect(overview.fullStomach).toEqual(["EMERGENCY"])
+  })
+
+  it("keeps an emergency's order when it has no record, and says when nobody knows", () => {
+    expect(fastingOverview({ emergencySurgery: true, pediatricFasting: [{ category: "CLEAR_FLUIDS", hoursBefore: 1 }] }).order).toHaveLength(1)
+    const unknown = fastingOverview({ emergencySurgery: true, fastingIntakeUnknown: true, aspirationRiskFactors: ["GLP1_AGONIST", "nonsense"] })
+    expect(unknown.intakeUnknown).toBe(true)
+    expect(unknown.fullStomach).toEqual(["EMERGENCY", "INTAKE_UNKNOWN", "GLP1_AGONIST"])
   })
 })

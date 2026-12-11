@@ -37,6 +37,8 @@ export type FastingPolicy = {
   id: string
   version: string
   sourceId: string
+  /** The guideline as people name it, for the form's footnote. */
+  name?: string
   population: FastingPopulation
   minimumHours: Partial<Record<FastingCategory, number>>
 }
@@ -50,11 +52,12 @@ export const ADULT_FASTING_POLICY: FastingPolicy = {
   id: "ASA_ESAIC_ADULT_FASTING",
   version: "2017",
   sourceId: "ASA_FASTING_2017",
+  name: "ASA 2017 · ESAIC 2011",
   population: "ADULT",
   minimumHours: { CLEAR_FLUIDS: 2, NON_HUMAN_MILK: 6, LIGHT_MEAL: 6, FATTY_MEAL: 8 },
 }
 
-export const PEDIATRIC_FASTING_POLICY: FastingPolicy = { ...APAGBI_FASTING_POLICY_2023, population: "PEDIATRIC" }
+export const PEDIATRIC_FASTING_POLICY: FastingPolicy = { ...APAGBI_FASTING_POLICY_2023, name: "APAGBI 2023", population: "PEDIATRIC" }
 
 /** The id an assignment carries when the hospital set its own times in Status. */
 export const HOSPITAL_FASTING_POLICY_ID = "HOSPITAL"
@@ -296,8 +299,8 @@ export function fastingCategoryLabel(category: FastingCategory, locale: "en" | "
 }
 
 /**
- * The assignment as the ward reads it: "Clear fluids: stop 2 h before · Light
- * meal: 6 h before …", shortest first. Empty for no assignment.
+ * The assignment as the ward reads it: "Clear fluids 2 h, light meal 6 h
+ * before surgery", shortest first. Empty for no assignment.
  */
 export function fastingOrderText(
   assignments: readonly Pick<FastingAssignment, "category" | "hoursBefore">[] | null | undefined,
@@ -305,6 +308,73 @@ export function fastingOrderText(
 ): string {
   const rows = [...(assignments ?? [])].filter(row => isFastingHours(row.hoursBefore) && row.category in CATEGORY_LABELS)
   rows.sort((a, b) => a.hoursBefore - b.hoursBefore)
-  const before = locale === "bg" ? "h преди операцията" : "h before surgery"
-  return rows.map(row => `${fastingCategoryLabel(row.category, locale)}: ${row.hoursBefore} ${before}`).join(" · ")
+  if (rows.length === 0) return ""
+  // One sentence: "Бистри течности 2 h, мляко 6 h, лека храна 6 h преди операцията".
+  const parts = rows.map((row, index) => {
+    const label = fastingCategoryLabel(row.category, locale)
+    return `${index === 0 ? label : label.toLocaleLowerCase(locale)} ${row.hoursBefore} h`
+  })
+  return `${parts.join(", ")} ${locale === "bg" ? "преди операцията" : "before surgery"}`
+}
+
+// ── One reading for every screen ───────────────────────────────────────────
+
+export type FastingOverview = {
+  population: FastingPopulation
+  /** The planned order, shortest first; empty for an emergency with a record. */
+  order: { category: FastingCategory; hoursBefore: number }[]
+  /** An emergency's record, longest wait first; with a start of surgery, whether each was fasted by then. */
+  fastedFrom: (FastedFrom & { notFastedAtStart: boolean })[]
+  intakeUnknown: boolean
+  /** Why the stomach counts as full; empty when nothing on record says so. */
+  fullStomach: AspirationRiskFactor[]
+}
+
+/**
+ * The nil-by-mouth state of a case as every screen shows it (10.14.0): the
+ * form, the summary, the printout and the intraop record read it the same
+ * way. The API keeps only one population's assignment, so whichever is
+ * filled is the case's. An emergency shows its record; one with no record
+ * (from before 10.14.0, or nothing entered yet) still shows any order.
+ */
+export function fastingOverview(
+  preop: {
+    clinicalMode?: unknown
+    emergencySurgery?: unknown
+    pediatricFasting?: unknown
+    adultFasting?: unknown
+    fastingIntake?: unknown
+    fastingIntakeUnknown?: unknown
+    aspirationRiskFactors?: unknown
+  } | null | undefined,
+  opts: { timeZone?: string | null; hospitalHours?: Partial<Record<string, number | null>> | null; surgeryStart?: Date | string | null } = {},
+): FastingOverview {
+  const p = preop ?? {}
+  const assignments = (value: unknown) => Array.isArray(value)
+    ? (value as { category?: unknown; hoursBefore?: unknown }[])
+      .filter((row): row is { category: FastingCategory; hoursBefore: number } => typeof row?.category === "string" && typeof row.hoursBefore === "number")
+      .map(row => ({ category: row.category, hoursBefore: row.hoursBefore }))
+    : []
+  const child = assignments(p.pediatricFasting)
+  const population: FastingPopulation = p.clinicalMode === "PEDIATRIC" || child.length > 0 ? "PEDIATRIC" : "ADULT"
+  const order = child.length > 0 ? child : assignments(p.adultFasting)
+  const emergency = p.emergencySurgery === true
+  const intakes = Array.isArray(p.fastingIntake)
+    ? (p.fastingIntake as { category?: unknown; lastAt?: unknown }[])
+      .filter((row): row is FastingIntake => typeof row?.category === "string" && typeof row.lastAt === "string")
+    : []
+  const unknown = p.fastingIntakeUnknown === true
+  const record = emergency && (intakes.length > 0 || unknown)
+  const start = opts.surgeryStart ? new Date(opts.surgeryStart) : null
+  const startMs = start && !Number.isNaN(start.getTime()) ? start.getTime() : null
+  return {
+    population,
+    order: record ? [] : order.sort((a, b) => a.hoursBefore - b.hoursBefore),
+    fastedFrom: record
+      ? fastedFromTimes(intakes, fastingPolicyFor(population, opts.hospitalHours), opts.timeZone)
+        .map(row => ({ ...row, notFastedAtStart: startMs != null && row.fastedAt.getTime() > startMs }))
+      : [],
+    intakeUnknown: record && unknown,
+    fullStomach: fullStomachReasons({ emergency, intakeUnknown: unknown, risks: Array.isArray(p.aspirationRiskFactors) ? p.aspirationRiskFactors : [] }),
+  }
 }
