@@ -123,6 +123,9 @@ export function formatQuickLoginPairingCode(code: string): string {
 
 /** The answer a registered tablet gets before anyone signs in. */
 export type QuickLoginTabletView = {
+  /** The hospital has quick login switched on (so an unregistered tablet may offer to register). */
+  enabled: boolean
+  /** This tablet is registered and quick login works on it. */
   available: boolean
   tabletName: string | null
   pinLength: QuickLoginPinLength
