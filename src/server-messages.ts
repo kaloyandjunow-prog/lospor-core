@@ -106,6 +106,7 @@ export const SERVER_MESSAGES_BG: Readonly<Record<string, string>> = Object.freez
   "Invalid management scope": "Невалиден обхват на управление",
   "Invalid or expired MFA challenge": "Проверката е невалидна или изтекла",
   "Invalid or expired reset link": "Връзката за нова парола е невалидна или изтекла",
+  "Invalid PIN": "Невалиден ПИН код",
   "Invalid request": "Невалидна заявка",
   "Invalid or expired code": "Невалиден или изтекъл код",
   "PIN refused": "ПИН кодът не е приет",
