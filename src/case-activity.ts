@@ -171,9 +171,15 @@ export type CaseActivity = {
   fields: Record<string, { by: string; at: string }>
   /** The newest change of all, so a client can ask "anything since?" cheaply. */
   latestAt: string | null
+  /**
+   * What the answer was made from (newest time and the number of rows). A client sends it back as `rev`, and nothing
+   * is "unchanged" unless it is equal -- unlike a time alone, it also notices a row stamped earlier that only now
+   * became visible.
+   */
+  revision?: string
 }
 
-export type CaseActivityAnswer = CaseActivity | { enabled: false } | { enabled: true; unchanged: true; latestAt: string | null }
+export type CaseActivityAnswer = CaseActivity | { enabled: false } | { enabled: true; unchanged: true; latestAt: string | null; revision?: string }
 
 export function caseActivityFieldKey(part: "preop" | "postop", field: string): string {
   return `${part}.${field}`
@@ -237,13 +243,16 @@ export function caseActivityFresh(previous: CaseActivity | null, next: CaseActiv
   if (!previous) return fresh
   const since = previous.latestAt ? Date.parse(previous.latestAt) : Number.NEGATIVE_INFINITY
   for (const [id, author] of Object.entries(next.entries)) {
-    const changedBy = author.changedBy && newer(author.changedAt, since) ? author.changedBy
-      : author.addedBy && newer(author.addedAt, since) ? author.addedBy
-      : null
+    // Newer than the last answer by time, or different from what that answer held: a row stamped earlier than the
+    // last answer that only became visible afterwards is still news.
+    const before = previous.entries[id]
+    const changed = author.changedBy && (newer(author.changedAt, since) || (before && before.changedAt !== author.changedAt))
+    const added = author.addedBy && (newer(author.addedAt, since) || !before)
+    const changedBy = changed ? author.changedBy : added ? author.addedBy : null
     if (changedBy && changedBy !== next.you) fresh.entries[id] = changedBy
   }
   for (const [key, change] of Object.entries(next.fields)) {
-    if (change.by !== next.you && newer(change.at, since)) {
+    if (change.by !== next.you && (newer(change.at, since) || previous.fields[key]?.at !== change.at)) {
       fresh.fields[key] = change.by
       const dot = key.indexOf(".")
       fresh.sections[caseActivitySectionOfField(key.slice(0, dot) as "preop" | "postop", key.slice(dot + 1))] = change.by

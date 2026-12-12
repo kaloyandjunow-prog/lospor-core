@@ -78,7 +78,7 @@ describe("just changed by someone else", () => {
   })
 
   it("glows what another person added or changed since, never the reader's own", () => {
-    const previous = base()
+    const previous = base({ entries: { old: { addedBy: "maria", addedAt: "2026-12-12T07:50:00.000Z", changedBy: null, changedAt: null } } })
     const next = base({
       latestAt: "2026-12-12T08:01:00.000Z",
       entries: {
@@ -97,6 +97,22 @@ describe("just changed by someone else", () => {
       sections: { "preop:airway": "maria" },
       fields: { "preop.mallampati": "maria" },
     })
+  })
+})
+
+describe("a change that only became visible later", () => {
+  it("glows an entry stamped before the last answer that the last answer did not hold", () => {
+    const previous = base({ latestAt: "2026-12-12T10:00:05.000Z" })
+    const next = base({
+      latestAt: "2026-12-12T10:00:05.000Z",
+      entries: { late: { addedBy: "maria", addedAt: "2026-12-12T10:00:03.000Z", changedBy: null, changedAt: null } },
+      fields: { "preop.mallampati": { by: "maria", at: "2026-12-12T10:00:02.000Z" } },
+    })
+    const fresh = caseActivityFresh(previous, next)
+    expect(fresh.entries).toEqual({ late: "maria" })
+    expect(fresh.fields).toEqual({ "preop.mallampati": "maria" })
+    // Asked again with the same answer, it is no longer news.
+    expect(caseActivityFresh(next, next)).toEqual({ entries: {}, sections: {}, fields: {} })
   })
 })
 
