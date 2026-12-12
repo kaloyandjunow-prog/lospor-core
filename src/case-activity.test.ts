@@ -117,11 +117,21 @@ describe("a change that only became visible later", () => {
 })
 
 describe("people", () => {
+  it("gives a person the same colour on every screen, whoever is reading", () => {
+    // u0 and the other two share a preferred slot or not: whatever the collisions, both readers agree on the third person.
+    const ids = ["a1", "b2", "c3", "d4", "e5"]
+    for (const third of ids) {
+      const asFirst = caseActivityColourIndexes(ids, ids[0])
+      const asSecond = caseActivityColourIndexes(ids, ids[1])
+      if (third !== ids[0] && third !== ids[1]) expect(asFirst.get(third)).toBe(asSecond.get(third))
+    }
+  })
+
   it("gives the people in the case different colours, the same on every screen", () => {
-    const ids = ["u1", "u2", "u3", "u4", "u5", "u6"]
+    const ids = ["u1", "u2", "u3", "u4", "u5"]
     const one = caseActivityColourIndexes(ids, "me")
     const other = caseActivityColourIndexes([...ids].reverse(), "me")
-    expect(new Set(one.values()).size).toBe(CASE_ACTIVITY_PALETTE.length)
+    expect(new Set(one.values()).size).toBe(CASE_ACTIVITY_PALETTE.length - 1) // the reader takes the sixth slot
     expect([...one.entries()].sort()).toEqual([...other.entries()].sort())
     expect(caseActivityColourIndexes(["me", "u1"], "me").has("me")).toBe(false)
   })

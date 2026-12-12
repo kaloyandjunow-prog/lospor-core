@@ -75,6 +75,10 @@ describe("nil by mouth for both populations (10.14.0)", () => {
     expect(aspirationRisksOnRecord({ diagnoses: [{ label: "Gastro-oesophageal reflux disease" }, { label: "Small bowel obstruction" }] }))
       .toEqual(["GERD_HIATAL_HERNIA", "BOWEL_OBSTRUCTION"])
     expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Reflux", code: "N13.7" }] })).toEqual([])
+    for (const label of ["Непроходимост на тънките черва", "Механична непроходимост", "Pyloric obstruction", "Gastric outlet obstruction", "Адхезивна непроходимост"]) {
+      expect(aspirationRisksOnRecord({ diagnoses: [{ label }] }), label).toEqual(["BOWEL_OBSTRUCTION"])
+    }
+    expect(aspirationRisksOnRecord({ diagnoses: [{ label: "Артериална непроходимост" }, { label: "Obstruction of the ureter" }] })).toEqual([])
     // The common Bulgarian abbreviation, and a bare "reflux" with no code, still count.
     expect(aspirationRisksOnRecord({ comorbidities: [{ label: "ГЕРБ" }] })).toEqual(["GERD_HIATAL_HERNIA"])
     expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Рефлукс" }] })).toEqual(["GERD_HIATAL_HERNIA"])

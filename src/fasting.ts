@@ -258,7 +258,7 @@ const GERD_TEXT = /gastro-?o?esophageal|gastro-?oesophageal|(?<![\p{L}])gerd(?![
 const OTHER_REFLUX = /ureter|vesico|urinary|renal|kidney|уретер|везико|урин|бъбре|пикочн/u
 const BARE_REFLUX = /reflux|рефлукс/u
 const gerdText = (text: string) => GERD_TEXT.test(text) || (BARE_REFLUX.test(text) && !OTHER_REFLUX.test(text))
-const BOWEL_OBSTRUCTION_TEXT = /(bowel|intestinal|gastrointestinal|small[- ]bowel|large[- ]bowel) obstruction|ileus|илеус|чревна непроходимост|непроходимост на (червата|тънкото|дебелото)/
+const BOWEL_OBSTRUCTION_TEXT = /(bowel|intestinal|gastrointestinal|small[- ]bowel|large[- ]bowel|pyloric|gastric outlet) obstruction|obstruction of (the )?(small |large )?(intestine|bowel|colon|pylorus|stomach)|gastric outlet|ileus|илеус|(чревна|механична|адхезивна|пилорна|дуоденална|странгулационна|обтурационна)\s+непроходимост|непроходимост на (червата|червото|тънките? черва|дебелите? черва|тънкото|дебелото|пилора|дванадесетопръстника|стомаха|сигмата|ректума)|непроходимост на (тънк|дебел|черв)/u
 
 /**
  * The aspiration-risk factors on the record.

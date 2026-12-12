@@ -276,19 +276,21 @@ function hashIndex(value: string, size: number): number {
 }
 
 /**
- * A colour index per person. The people in the case now are given distinct colours, in the same order on
- * every screen (by user id), each starting from its own preferred colour; anyone else (an author who has
+ * A colour index per person. The people in the case now (the reader among them) are given distinct colours, in the
+ * same order on every screen (by user id), each starting from its own preferred colour; anyone else (an author who has
  * left) keeps its preferred colour.
  */
 export function caseActivityColourIndexes(presentUserIds: readonly string[], you: string | null): Map<string, number> {
   const size = CASE_ACTIVITY_PALETTE.length
   const out = new Map<string, number>()
   const taken = new Set<number>()
-  for (const userId of [...new Set(presentUserIds)].filter(id => id !== you).sort()) {
+  // The reader is placed too, then left out of the answer (the reader is the app's own blue): every screen resolves
+  // the collisions over the same people in the same order, so a person is the same colour on all of them.
+  for (const userId of [...new Set([...presentUserIds, ...(you ? [you] : [])])].sort()) {
     let index = hashIndex(userId, size)
     for (let step = 0; step < size && taken.has(index); step++) index = (index + 1) % size
     taken.add(index)
-    out.set(userId, index)
+    if (userId !== you) out.set(userId, index)
   }
   return out
 }
