@@ -128,7 +128,7 @@ export const POSTOP_FIELD_SECTION: Readonly<Record<string, string>> = {
   nipsLegs: "pain", nipsArousal: "pain", nipsTotal: "pain", paedEyeContact: "pain", paedPurposeful: "pain",
   paedAware: "pain", paedRestless: "pain", paedInconsolable: "pain", ponv: "pain",
   complications: "discharge", disposition: "discharge", dispositionNotes: "discharge",
-  performedProceduresJson: "discharge", performedProcedureRows: "discharge", handoverItems: "discharge",
+  performedProceduresJson: "discharge", performedProcedureRows: "discharge", performedProcedures: "discharge", handoverItems: "discharge",
 }
 
 /** The section a saved preop/postop field belongs to, or the part alone when it is not pinned to one. */
@@ -317,12 +317,13 @@ export type CaseActivityText = {
   changed: string
   lastChange: string
   justNow: string
+  at: string
 }
 
 export function caseActivityText(language: "bg" | "en"): CaseActivityText {
   return language === "bg"
-    ? { inCaseNow: "В случая сега", you: "вие", entered: "въведе", changed: "промени", lastChange: "Последна промяна", justNow: "току-що" }
-    : { inCaseNow: "In the case now", you: "you", entered: "entered", changed: "changed", lastChange: "Last change", justNow: "just now" }
+    ? { inCaseNow: "В случая сега", you: "вие", entered: "въведе", changed: "промени", lastChange: "Последна промяна", justNow: "току-що", at: "в" }
+    : { inCaseNow: "In the case now", you: "you", entered: "entered", changed: "changed", lastChange: "Last change", justNow: "just now", at: "at" }
 }
 
 /** "08:42" in the screen's own clock. */
@@ -330,4 +331,24 @@ export function caseActivityTime(at: string, timeZone?: string): string {
   const date = new Date(at)
   if (Number.isNaN(date.getTime())) return ""
   return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, ...(timeZone ? { timeZone } : {}) }).format(date)
+}
+
+/**
+ * Who entered an entry and who changed it later, in one line for its menu:
+ * "Мария Иванова въведе в 08:12 · д-р Иван Петров (вие) промени в 08:20". Empty when nothing is known.
+ */
+export function caseActivityEntryLine(
+  author: CaseActivityEntryAuthor | null | undefined,
+  nameOf: (userId: string) => string,
+  you: string | null,
+  language: "bg" | "en",
+  timeZone?: string,
+): string {
+  if (!author) return ""
+  const text = caseActivityText(language)
+  const who = (userId: string) => (userId === you ? `${nameOf(userId)} (${text.you})` : nameOf(userId))
+  const parts: string[] = []
+  if (author.addedBy) parts.push(`${who(author.addedBy)} ${text.entered} ${text.at} ${caseActivityTime(author.addedAt, timeZone)}`)
+  if (author.changedBy && author.changedAt) parts.push(`${who(author.changedBy)} ${text.changed} ${text.at} ${caseActivityTime(author.changedAt, timeZone)}`)
+  return parts.join(" · ")
 }

@@ -118,3 +118,14 @@ describe("people", () => {
     expect(caseActivityShortName("Dr. Anna Smith")).toBe("Anna")
   })
 })
+
+describe("the entry's line", () => {
+  it("says who entered it and who changed it, marking the reader", async () => {
+    const { caseActivityEntryLine } = await import("./case-activity")
+    const names: Record<string, string> = { maria: "Мария Иванова", ivan: "д-р Иван Петров" }
+    const author = { addedBy: "maria", addedAt: "2026-12-12T08:12:00.000Z", changedBy: "ivan", changedAt: "2026-12-12T08:20:00.000Z" }
+    expect(caseActivityEntryLine(author, id => names[id], "ivan", "bg", "UTC")).toBe("Мария Иванова въведе в 08:12 · д-р Иван Петров (вие) промени в 08:20")
+    expect(caseActivityEntryLine({ ...author, changedBy: null, changedAt: null }, id => names[id], "ivan", "en", "UTC")).toBe("Мария Иванова entered at 08:12")
+    expect(caseActivityEntryLine(null, id => names[id], "ivan", "bg")).toBe("")
+  })
+})
