@@ -60,6 +60,23 @@ export function diffChangedFields(
  * next one. Never persisted — after a reload the first save is a full payload
  * again, which converges by design.
  */
+const isEmpty = (value: unknown) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)
+
+/**
+ * Keys of `next` that hold something other than `prev` (a form against what the server last confirmed, or a
+ * colleague's saved copy against the open form). Unlike the diff that is sent,
+ * empty and missing are the same here ("" in a box the server never had, [] for a list it holds as null): a
+ * form that only differs that way has nothing of the clinician's waiting to be saved.
+ */
+export function differingFieldKeys(prev: Record<string, unknown> | undefined, next: Record<string, unknown>): string[] {
+  if (!prev) return Object.keys(next).filter(key => !isEmpty(next[key]))
+  return Object.keys(next).filter(key => {
+    if (isEmpty(next[key]) && isEmpty(prev[key])) return false
+    if (next[key] === undefined) return false
+    return serialized(next[key]) !== serialized(prev[key])
+  })
+}
+
 export type SectionSnapshotStore = ReturnType<typeof createSectionSnapshotStore>
 
 export function createSectionSnapshotStore() {
@@ -72,6 +89,10 @@ export function createSectionSnapshotStore() {
       const prev = snapshots.get(keyOf(caseId, section))
       if (!prev) return payload
       return diffChangedFields(prev, payload)
+    },
+    /** Keys of `payload` not yet confirmed by the server, empty and missing counted as the same. */
+    unsaved(caseId: string, section: string, payload: Record<string, unknown>): string[] {
+      return differingFieldKeys(snapshots.get(keyOf(caseId, section)), payload)
     },
     /** Record the payload the server just confirmed. */
     confirm(caseId: string, section: string, payload: Record<string, unknown>): void {
