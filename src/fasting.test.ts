@@ -82,7 +82,7 @@ describe("nil by mouth for both populations (10.14.0)", () => {
     // The common Bulgarian abbreviation, and a bare "reflux" with no code, still count.
     expect(aspirationRisksOnRecord({ comorbidities: [{ label: "ГЕРБ" }] })).toEqual(["GERD_HIATAL_HERNIA"])
     expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Рефлукс" }] })).toEqual(["GERD_HIATAL_HERNIA"])
-    expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Везикоуретерален рефлукс" }, { label: "Vesicoureteral reflux" }] })).toEqual([])
+    expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Везикоуретерален рефлукс" }, { label: "Vesicoureteral reflux" }, { label: "Reflux nephropathy" }] })).toEqual([])
   })
 
   it("treats an emergency, an unknown intake and any factor on the record as a full stomach", () => {

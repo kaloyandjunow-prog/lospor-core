@@ -255,7 +255,7 @@ const icdCoded = (tag: Tag) => /^[A-Z]\d/.test(codeOf(tag))
 // \b does not see Cyrillic letters, so the Bulgarian abbreviation is bounded by what is not a letter instead.
 const GERD_TEXT = /gastro-?o?esophageal|gastro-?oesophageal|(?<![\p{L}])gerd(?![\p{L}])|reflux (disease|oesophagitis|esophagitis)|hiatal|гастро-?езофагеал|(?<![\p{L}])герб(?![\p{L}])|рефлуксна болест|рефлуксен езофагит|хиатал/u
 // A bare "reflux" or "рефлукс" is read as gastro-oesophageal unless it names the urinary tract or kidney.
-const OTHER_REFLUX = /ureter|vesico|urinary|renal|kidney|уретер|везико|урин|бъбре|пикочн/u
+const OTHER_REFLUX = /ureter|vesico|urinary|renal|kidney|nephr|уретер|везико|урин|бъбре|пикочн|нефр/u
 const BARE_REFLUX = /reflux|рефлукс/u
 const gerdText = (text: string) => GERD_TEXT.test(text) || (BARE_REFLUX.test(text) && !OTHER_REFLUX.test(text))
 const BOWEL_OBSTRUCTION_TEXT = /(bowel|intestinal|gastrointestinal|small[- ]bowel|large[- ]bowel|pyloric|gastric outlet) obstruction|obstruction of (the )?(small |large )?(intestine|bowel|colon|pylorus|stomach)|gastric outlet|ileus|илеус|(чревна|механична|адхезивна|пилорна|дуоденална|странгулационна|обтурационна)\s+непроходимост|непроходимост на (червата|червото|тънките? черва|дебелите? черва|тънкото|дебелото|пилора|дванадесетопръстника|стомаха|сигмата|ректума)|непроходимост на (тънк|дебел|черв)/u
