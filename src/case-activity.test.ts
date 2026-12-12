@@ -127,5 +127,10 @@ describe("the entry's line", () => {
     expect(caseActivityEntryLine(author, id => names[id], "ivan", "bg", "UTC")).toBe("Мария Иванова въведе в 08:12 · д-р Иван Петров (вие) промени в 08:20")
     expect(caseActivityEntryLine({ ...author, changedBy: null, changedAt: null }, id => names[id], "ivan", "en", "UTC")).toBe("Мария Иванова entered at 08:12")
     expect(caseActivityEntryLine(null, id => names[id], "ivan", "bg")).toBe("")
+    // Entered and changed only by the reader: nothing to say.
+    expect(caseActivityEntryLine({ ...author, addedBy: "ivan" }, id => names[id], "ivan", "bg", "UTC")).toBe("")
+    expect(caseActivityEntryLine({ ...author, addedBy: "ivan", changedBy: null, changedAt: null }, id => names[id], "ivan", "bg", "UTC")).toBe("")
+    // Entered by the reader, changed by someone else: said.
+    expect(caseActivityEntryLine({ ...author, addedBy: "ivan", changedBy: "maria" }, id => names[id], "ivan", "bg", "UTC")).toBe("д-р Иван Петров (вие) въведе в 08:12 · Мария Иванова промени в 08:20")
   })
 })

@@ -345,6 +345,9 @@ export function caseActivityEntryLine(
   timeZone?: string,
 ): string {
   if (!author) return ""
+  // Only an entry someone else entered or changed is worth a word: what you did yourself you know.
+  const byOthers = [author.addedBy, author.changedBy].some(userId => userId && userId !== you)
+  if (!byOthers) return ""
   const text = caseActivityText(language)
   const who = (userId: string) => (userId === you ? `${nameOf(userId)} (${text.you})` : nameOf(userId))
   const parts: string[] = []
