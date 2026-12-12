@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest"
+import {
+  CASE_ACTIVITY_PALETTE,
+  POSTOP_FIELD_SECTION,
+  PREOP_FIELD_SECTION,
+  caseActivityColourIndexes,
+  caseActivityFresh,
+  caseActivityInitials,
+  caseActivitySectionOfField,
+  caseActivitySections,
+  caseActivityShortName,
+  intraopActivityLaneOf,
+  normalizeCaseActivityPolicy,
+  normalizeCaseActivitySection,
+  splitCaseActivitySection,
+  type CaseActivity,
+} from "./case-activity"
+
+const base = (overrides: Partial<CaseActivity> = {}): CaseActivity => ({
+  enabled: true, you: "me", names: {}, entries: {}, sections: {}, fields: {}, latestAt: "2026-12-12T08:00:00.000Z", ...overrides,
+})
+
+describe("the switch", () => {
+  it("is off unless switched on", () => {
+    expect(normalizeCaseActivityPolicy(null)).toEqual({ enabled: false })
+    expect(normalizeCaseActivityPolicy({ enabled: "yes" })).toEqual({ enabled: false })
+    expect(normalizeCaseActivityPolicy({ enabled: true })).toEqual({ enabled: true })
+  })
+})
+
+describe("where a screen is", () => {
+  it("accepts a part, or a part and a section, and nothing else", () => {
+    expect(normalizeCaseActivitySection("preop:airway")).toBe("preop:airway")
+    expect(normalizeCaseActivitySection("intraop")).toBe("intraop")
+    expect(normalizeCaseActivitySection("preop:Иван")).toBeNull()
+    expect(normalizeCaseActivitySection("summary")).toBeNull()
+    expect(normalizeCaseActivitySection("preop:" + "a".repeat(40))).toBeNull()
+    expect(splitCaseActivitySection("postop:score")).toEqual({ part: "postop", section: "score" })
+  })
+
+  it("puts every entry kind in a lane", () => {
+    expect(intraopActivityLaneOf("drug")).toBe("drugs")
+    expect(intraopActivityLaneOf("gas_change")).toBe("agents")
+    expect(intraopActivityLaneOf("fluid_end")).toBe("fluids")
+    expect(intraopActivityLaneOf("complication")).toBe("events")
+  })
+})
+
+describe("fields by section", () => {
+  it("pins the fields to their sections and leaves unknown ones to the part", () => {
+    expect(caseActivitySectionOfField("preop", "mallampati")).toBe("preop:airway")
+    expect(caseActivitySectionOfField("postop", "aldreteTotal")).toBe("postop:score")
+    expect(caseActivitySectionOfField("preop", "somethingNew")).toBe("preop")
+  })
+
+  it("uses section keys that are valid sections", () => {
+    for (const section of [...Object.values(PREOP_FIELD_SECTION), ...Object.values(POSTOP_FIELD_SECTION)]) {
+      expect(normalizeCaseActivitySection(`preop:${section}`)).not.toBeNull()
+    }
+  })
+
+  it("gives a section its newest change, with the fields that person changed with it", () => {
+    const sections = caseActivitySections({
+      "preop.mallampati": { by: "maria", at: "2026-12-12T08:40:00.000Z" },
+      "preop.mouthOpeningCm": { by: "maria", at: "2026-12-12T08:39:30.000Z" },
+      "preop.thyromental": { by: "ivan", at: "2026-12-12T08:30:00.000Z" },
+      "preop.asaScore": { by: "ivan", at: "2026-12-12T08:31:00.000Z" },
+    })
+    expect(sections["preop:airway"]).toEqual({ by: "maria", at: "2026-12-12T08:40:00.000Z", fields: ["mallampati", "mouthOpeningCm"] })
+    expect(sections["preop:risk"]).toEqual({ by: "ivan", at: "2026-12-12T08:31:00.000Z", fields: ["asaScore"] })
+  })
+})
+
+describe("just changed by someone else", () => {
+  it("glows nothing on the first answer", () => {
+    const next = base({ entries: { a: { addedBy: "maria", addedAt: "2026-12-12T08:00:00.000Z", changedBy: null, changedAt: null } } })
+    expect(caseActivityFresh(null, next)).toEqual({ entries: {}, sections: {}, fields: {} })
+  })
+
+  it("glows what another person added or changed since, never the reader's own", () => {
+    const previous = base()
+    const next = base({
+      latestAt: "2026-12-12T08:01:00.000Z",
+      entries: {
+        old: { addedBy: "maria", addedAt: "2026-12-12T07:50:00.000Z", changedBy: null, changedAt: null },
+        added: { addedBy: "maria", addedAt: "2026-12-12T08:00:30.000Z", changedBy: null, changedAt: null },
+        edited: { addedBy: "me", addedAt: "2026-12-12T07:40:00.000Z", changedBy: "georgi", changedAt: "2026-12-12T08:00:40.000Z" },
+        mine: { addedBy: "me", addedAt: "2026-12-12T08:00:50.000Z", changedBy: null, changedAt: null },
+      },
+      fields: {
+        "preop.mallampati": { by: "maria", at: "2026-12-12T08:00:45.000Z" },
+        "preop.asaScore": { by: "me", at: "2026-12-12T08:00:55.000Z" },
+      },
+    })
+    expect(caseActivityFresh(previous, next)).toEqual({
+      entries: { added: "maria", edited: "georgi" },
+      sections: { "preop:airway": "maria" },
+      fields: { "preop.mallampati": "maria" },
+    })
+  })
+})
+
+describe("people", () => {
+  it("gives the people in the case different colours, the same on every screen", () => {
+    const ids = ["u1", "u2", "u3", "u4", "u5", "u6"]
+    const one = caseActivityColourIndexes(ids, "me")
+    const other = caseActivityColourIndexes([...ids].reverse(), "me")
+    expect(new Set(one.values()).size).toBe(CASE_ACTIVITY_PALETTE.length)
+    expect([...one.entries()].sort()).toEqual([...other.entries()].sort())
+    expect(caseActivityColourIndexes(["me", "u1"], "me").has("me")).toBe(false)
+  })
+
+  it("makes initials and a short name without the title", () => {
+    expect(caseActivityInitials("д-р Мария Иванова")).toBe("МИ")
+    expect(caseActivityInitials("Георги")).toBe("Г")
+    expect(caseActivityInitials("  ")).toBe("?")
+    expect(caseActivityShortName("д-р Георги Димитров")).toBe("Георги")
+    expect(caseActivityShortName("Dr. Anna Smith")).toBe("Anna")
+  })
+})
