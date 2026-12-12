@@ -97,3 +97,13 @@ describe("differingFieldKeys", () => {
     expect(differingFieldKeys(undefined, { a: "", b: "z" })).toEqual(["b"])
   })
 })
+
+describe("differingFieldKeys, a colleague emptying a field", () => {
+  it("counts a missing value as a clear only when asked, and never for what was empty anyway", async () => {
+    const { differingFieldKeys } = await import("./field-diff")
+    const open = { smoking: "YES", notes: "x", age: null }
+    const theirs = { smoking: undefined, notes: "x", age: undefined }
+    expect(differingFieldKeys(open, theirs)).toEqual([])
+    expect(differingFieldKeys(open, theirs, { undefinedClears: true })).toEqual(["smoking"])
+  })
+})
