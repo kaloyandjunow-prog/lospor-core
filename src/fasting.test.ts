@@ -68,6 +68,15 @@ describe("nil by mouth for both populations (10.14.0)", () => {
     expect(aspirationRisksOnRecord({})).toEqual([])
   })
 
+  it("does not mistake other reflux or obstruction for a full stomach", () => {
+    expect(aspirationRisksOnRecord({
+      diagnoses: [{ label: "Vesicoureteral reflux", code: "N13.7" }, { label: "Urinary tract obstruction" }, { label: "Артериална непроходимост" }, { label: "Везикоуретерален рефлукс" }],
+    })).toEqual([])
+    expect(aspirationRisksOnRecord({ diagnoses: [{ label: "Gastro-oesophageal reflux disease" }, { label: "Small bowel obstruction" }] }))
+      .toEqual(["GERD_HIATAL_HERNIA", "BOWEL_OBSTRUCTION"])
+    expect(aspirationRisksOnRecord({ comorbidities: [{ label: "Reflux", code: "N13.7" }] })).toEqual([])
+  })
+
   it("treats an emergency, an unknown intake and any factor on the record as a full stomach", () => {
     expect(fullStomachReasons({})).toEqual([])
     expect(fullStomachReasons({ emergency: true, intakeUnknown: true, risks: ["OPIOIDS", "NOT_A_FACTOR", "OPIOIDS"] })).toEqual(["EMERGENCY", "INTAKE_UNKNOWN", "OPIOIDS"])
