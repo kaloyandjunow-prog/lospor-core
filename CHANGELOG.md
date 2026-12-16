@@ -1,6 +1,8 @@
 # Changelog - LOSPOR Core
 
-## [Unreleased]
+## [10.16.0] - 2026-12-16
+
+Released with API 10.16.0, Web 10.16.0 and PWA 10.16.0.
 
 ### Added
 
@@ -13,6 +15,15 @@
 - **Entering a value in another unit** (`@lospor/core/lab-unit-conversion`): `labUnitOptions` lists ours first, then
   every unit the table converts from; `withLabEntry` stores our unit and keeps what was typed as the reported value;
   `scannedShown`, `withScannedEntry` and `scannedToResult` do the same for a scan review row.
+
+### Changed
+
+- **The newer intraop layout is the default** for a device that has not chosen one. A device that chose the classic
+  layout keeps it.
+
+### Dependencies
+
+- ESLint 10.17 and typescript-eslint 8.76; semver held at 7.8.6 (GHSA-rfgr-cjwv-66j6). Development only.
 
 ## [10.15.0] - 2026-12-12
 
