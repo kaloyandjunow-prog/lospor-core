@@ -10,6 +10,9 @@
 - **Unit conversions**: HbA1c from IFCC mmol/mol to NGSP % (master equation, with an offset, also applied to reference
   bounds); D-dimer in µg/L, ng/mL or µg/mL **only when FEU is printed**; ALT, AST, ALP, GGT, CK and CK-MB from µkat/L
   (×60). A D-dimer without FEU and urea in mg/dL are still never converted.
+- **Entering a value in another unit** (`@lospor/core/lab-unit-conversion`): `labUnitOptions` lists ours first, then
+  every unit the table converts from; `withLabEntry` stores our unit and keeps what was typed as the reported value;
+  `scannedShown`, `withScannedEntry` and `scannedToResult` do the same for a scan review row.
 
 ## [10.15.0] - 2026-12-12
 

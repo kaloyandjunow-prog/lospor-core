@@ -369,3 +369,133 @@ export function convertLabBound(
   const offset = conversion.status === "converted" ? conversion.offset ?? 0 : 0
   return round(bound * conversion.scale + offset)
 }
+
+// ── Entering a value in another unit (10.16.0) ─────────────────────────────
+
+/**
+ * How each convertible unit is written on screen. The rules hold normalised
+ * spellings; a picker shows these. Units stay in English in every language.
+ */
+const UNIT_LABELS: Record<string, string> = {
+  "g/dl": "g/dL", "mmol/l": "mmol/L", "l/l": "L/L", "10*6/ul": "10⁶/µL", "10*3/ul": "10³/µL",
+  "um3": "µm³", "mg/dl": "mg/dL", "kiu/l": "kIU/L", "meq/l": "mEq/L", "ng/ml": "ng/mL",
+  "ug/l": "µg/L", "pg/ml": "pg/mL", "ng/l": "ng/L", "kpa": "kPa", "uiu/ml": "µIU/mL",
+  "ng/dl": "ng/dL", "ug/l feu": "µg/L FEU", "ng/ml feu": "ng/mL FEU", "ug/ml feu": "µg/mL FEU",
+  "mmol/mol": "mmol/mol", "ukat/l": "µkat/L",
+}
+
+/**
+ * The units a result of this test can be entered in: ours first, then every
+ * unit the table converts from. Empty for a unitless test (INR, pH) and for a
+ * test the library does not have; one entry where there is nothing to choose.
+ */
+export function labUnitOptions(test: string): string[] {
+  const canonical = CANONICAL_UNIT.get(test)
+  if (!canonical) return []
+  const options = [canonical]
+  const seen = new Set([normaliseUnit(canonical)])
+  for (const rule of RULES[test] ?? []) {
+    const key = normaliseUnit(rule.from)
+    // "ratio" is L/L by another name; one of the two is enough to choose from.
+    if (rule.from === "ratio" || seen.has(key)) continue
+    seen.add(key)
+    options.push(UNIT_LABELS[rule.from] ?? rule.from)
+  }
+  return options
+}
+
+/** The option a printed or stored unit is, by spelling-insensitive match; undefined when none. */
+export function matchLabUnitOption(test: string, unit: string | undefined): string | undefined {
+  if (unit === undefined) return undefined
+  const key = normaliseUnit(unit)
+  return labUnitOptions(test).find(option => normaliseUnit(option) === key)
+}
+
+type LabEntryRow = {
+  test: string
+  value: string
+  unit: string
+  reportedValue?: string
+  reportedUnit?: string
+  unconverted?: true
+}
+
+/**
+ * A row with a value typed in one of the test's units.
+ *
+ * The row always stores our unit, so trends, flags and the export read one
+ * scale. What was typed and its unit are kept as the reported value, which is
+ * what the entry field shows back. A value that is not a number cannot be
+ * converted: it keeps the chosen unit and is marked unconverted, never
+ * labelled with ours.
+ */
+export function withLabEntry<T extends LabEntryRow>(row: T, typed: string, unit: string): T {
+  const { reportedValue: _value, reportedUnit: _unit, unconverted: _flag, ...rest } = row
+  const canonical = CANONICAL_UNIT.get(row.test) ?? row.unit
+  if (normaliseUnit(unit) === normaliseUnit(canonical)) {
+    // A report unit that is not one of ours came from an import and stays as
+    // its provenance; a typed one in another of our units is dropped.
+    const fromReport = row.reportedUnit !== undefined && !matchLabUnitOption(row.test, row.reportedUnit)
+    return { ...(fromReport ? row : rest), value: typed, unit: canonical } as T
+  }
+  if (typed.trim() === "") return { ...rest, value: "", unit: canonical, reportedValue: "", reportedUnit: unit } as T
+  const conversion = convertLabValue(row.test, typed, unit)
+  if (conversion.status === "converted" || conversion.status === "already-canonical") {
+    return { ...rest, value: String(conversion.value), unit: conversion.unit, reportedValue: typed, reportedUnit: unit } as T
+  }
+  return { ...rest, value: typed, unit, reportedValue: typed, reportedUnit: unit, unconverted: true } as T
+}
+
+/**
+ * What an entry field shows for a row: the value as typed and its unit when it
+ * was entered in one of the test's other units, otherwise the stored value.
+ */
+export function labEntryShown(row: LabEntryRow): { value: string; unit: string; converted: boolean } {
+  const option = matchLabUnitOption(row.test, row.reportedUnit)
+  const canonical = CANONICAL_UNIT.get(row.test)
+  if (option && row.reportedValue !== undefined && option !== canonical) {
+    return { value: row.reportedValue, unit: option, converted: !row.unconverted && row.reportedValue.trim() !== "" }
+  }
+  return { value: row.value, unit: matchLabUnitOption(row.test, row.unit) ?? row.unit, converted: false }
+}
+
+type ScannedRow = LabEntryRow & { sourceValue?: string; sourceUnit?: string; confident?: boolean }
+
+/**
+ * What a scan review row shows: the value as the report printed it and the
+ * unit it was printed in, our option where the spelling matches one. A unit
+ * that is none of ours is shown as printed, for the clinician to choose.
+ */
+export function scannedShown(row: ScannedRow): { value: string; unit: string; known: boolean; converted: boolean } {
+  const printed = row.sourceUnit ?? row.unit
+  const option = matchLabUnitOption(row.test, printed)
+  const canonical = CANONICAL_UNIT.get(row.test)
+  return {
+    value: row.sourceValue ?? row.value,
+    unit: option ?? printed,
+    known: option !== undefined || (canonical === "" && printed === ""),
+    converted: row.confident !== false && option !== undefined && option !== canonical,
+  }
+}
+
+/** A scan review row after its printed value or unit was corrected: converted again from what is now said was printed. */
+export function withScannedEntry<T extends ScannedRow>(row: T, printedValue: string, printedUnit: string): T {
+  const conversion = convertLabValue(row.test, printedValue, printedUnit)
+  const ok = conversion.status === "converted" || conversion.status === "already-canonical"
+  return {
+    ...row,
+    sourceValue: printedValue,
+    sourceUnit: printedUnit,
+    value: ok ? String(conversion.value) : printedValue,
+    unit: ok ? conversion.unit : printedUnit,
+    confident: ok,
+  }
+}
+
+/** The record row for an accepted scan row: our unit, with what the report printed kept as the reported value. */
+export function scannedToResult<T extends ScannedRow & { conversionStatus?: unknown }>(row: T) {
+  const { sourceValue: _value, sourceUnit: _unit, confident: _confident, conversionStatus: _status, ...rest } = row
+  const shown = scannedShown(row)
+  const canonical = CANONICAL_UNIT.get(row.test)
+  return withLabEntry({ ...rest, value: "", unit: canonical ?? row.unit }, shown.value, shown.unit)
+}
