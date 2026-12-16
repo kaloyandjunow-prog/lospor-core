@@ -1,5 +1,16 @@
 # Changelog - LOSPOR Core
 
+## [Unreleased]
+
+### Added
+
+- **Five laboratory tests**: Neutrophils, Lymphocytes, Monocytes and Eosinophils as absolute counts (×10⁹/L), and
+  Prothrombin activity (Quick, %). A report prints both the % and the count of a differential, and PT in seconds or as
+  Quick %; each now has its own field instead of being refused. LOINC and NHIS CL024 codes and name aliases included.
+- **Unit conversions**: HbA1c from IFCC mmol/mol to NGSP % (master equation, with an offset, also applied to reference
+  bounds); D-dimer in µg/L, ng/mL or µg/mL **only when FEU is printed**; ALT, AST, ALP, GGT, CK and CK-MB from µkat/L
+  (×60). A D-dimer without FEU and urea in mg/dL are still never converted.
+
 ## [10.15.0] - 2026-12-12
 
 Released with API 10.15.0, Web 10.15.0 and PWA 10.15.0.
