@@ -71,8 +71,15 @@ function detailsFrom(device: string, source: Record<string, unknown>): AirwayDev
     const value = source[key]
     if (typeof value === "number" || typeof value === "boolean" || (typeof value === "string" && value.trim())) details[key] = value
   }
+  if (isTrachealTube(device)) {
+    const depth = Number(source.tubeDepthCm)
+    if (source.tubeDepthCm != null && source.tubeDepthCm !== "" && depth >= TUBE_DEPTH_CM.min && depth <= TUBE_DEPTH_CM.max) details.tubeDepthCm = depth
+  }
   return details as AirwayDeviceCompletenessInput
 }
+
+/** What a tube depth can be at all; anything else is left out. It lives only on the entry: the old per-kind fields have no place for it. */
+export const TUBE_DEPTH_CM = { min: 5, max: 40 } as const
 
 const instant = (value: unknown) => (typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null)
 

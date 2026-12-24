@@ -118,6 +118,33 @@ export function suggestedAirwayDetails(device: string, patient: AirwayPatient): 
   return {}
 }
 
+/** Depth buttons for an oral or nasal tube, in cm, and the one the equipment card suggests, if it does. Always optional, never filled in. */
+export type TubeDepthChoices = { values: number[]; suggested: number | null }
+
+const steps = (from: number, to: number, step: number): number[] =>
+  Array.from({ length: Math.round((to - from) / step) + 1 }, (_, index) => Math.round((from + index * step) * 10) / 10)
+
+/**
+ * The depths offered as buttons (10.18.0), at the lips or at the nostril. Around the equipment card's depth for an
+ * oral tube; without one (under 2 years, a nasal tube) a plain range and nothing marked.
+ */
+export function tubeDepthChoices(device: string, patient: AirwayPatient): TubeDepthChoices | null {
+  if (device !== "ORAL_ETT" && device !== "NASAL_ETT") return null
+  const child = patient.clinicalMode === "PEDIATRIC"
+  const text = calcEquipment({ ...patient }).flatMap(category => category.items).find(item => item.label === "ETT depth (lip)")?.value
+  const depth = /manual/i.test(text ?? "") ? null : firstNumber(text)
+  if (device === "NASAL_ETT") {
+    // No nasal depth is suggested: the card has none. For a child the range starts at the oral depth.
+    if (!child) return { values: steps(23, 31, 1), suggested: null }
+    return { values: depth == null ? steps(9, 16, 0.5) : steps(Math.floor(depth), Math.floor(depth) + 6, 0.5), suggested: null }
+  }
+  if (!child) {
+    const suggested = depth == null ? null : Math.min(26, Math.max(18, Math.round(depth)))
+    return { values: steps(18, 26, 1), suggested }
+  }
+  return depth == null ? { values: steps(6, 13, 0.5), suggested: null } : { values: steps(depth - 2, depth + 2, 0.5), suggested: depth }
+}
+
 /* ---------- what each device asks ---------- */
 
 export type AirwayAsk =

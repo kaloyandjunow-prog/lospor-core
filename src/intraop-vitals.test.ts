@@ -203,10 +203,10 @@ describe("arterial line vitals (10.2.0)", () => {
     expect(vitalFieldVisibility(true, ["nbpMonitor"]).showIbp).toBe(false)
   })
 
-  it("accepts the four new pressures as whole numbers from zero", () => {
+  it("accepts the four new pressures as whole numbers from 0 to 400", () => {
     for (const key of ["ibpSystolic", "ibpDiastolic", "ibpMap", "nibpMap"] as const) {
       expect(INTRAOP_VITAL_KEYS).toContain(key)
-      expect(INTRAOP_VITAL_RULES[key]).toEqual({ min: 0, integer: true })
+      expect(INTRAOP_VITAL_RULES[key]).toEqual({ min: 0, max: 400, integer: true })
     }
   })
 })

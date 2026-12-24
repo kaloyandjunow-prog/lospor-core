@@ -86,6 +86,15 @@ export function paedRiskBand(score: number): { key: PaedBandKey; severity: RiskS
   return { key: "paed_likely", severity: "high" }
 }
 
+/**
+ * Whether a score's risk band may be shown yet (10.18.0). An unanswered question counts as "no", so a form nobody
+ * has filled in read "low risk". Until every question is answered only the count is shown -- except a band that is
+ * already high, which more answers can only confirm.
+ */
+export function riskBandReady(band: { severity: RiskSeverity }, answered: number, criteria: number): boolean {
+  return answered >= criteria || band.severity === "high"
+}
+
 /** STOP-BANG — likelihood of obstructive sleep apnoea, not an event rate. */
 export function stopBangRiskBand(score: number): RiskBand & { key: StopBangBandKey } {
   if (score <= 2) return { key: "low", severity: "low" }

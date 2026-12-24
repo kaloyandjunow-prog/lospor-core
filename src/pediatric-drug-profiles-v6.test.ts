@@ -21,9 +21,12 @@ function fentanyl(age: Age, weightKg: number | null, options: { ibw?: number; ro
 }
 
 describe("paediatric v6: fentanyl from birth", () => {
-  it("changes fentanyl and nothing else", () => {
+  it("changes fentanyl and the fluids' starting volume, and nothing else", () => {
     expect(v6).toMatchObject({ id: "lospor-pediatrics-v6", version: 6, publishable: true, blockers: [] })
-    expect(v6.rules.filter(rule => !isFentanyl(rule))).toEqual(v5.rules.filter(rule => !isFentanyl(rule)))
+    const untouched = (rule: { payload: { kind: string } }) => !isFentanyl(rule as never) && rule.payload.kind !== "PEDIATRIC_FLUID_PROFILE"
+    expect(v6.rules.filter(untouched)).toEqual(v5.rules.filter(untouched))
+    const fluids = (rules: typeof v5.rules) => rules.filter(rule => rule.payload.kind === "PEDIATRIC_FLUID_PROFILE").length
+    expect(fluids(v6.rules)).toBe(fluids(v5.rules))
     expect([v5.rules.filter(isFentanyl).length, v6.rules.filter(isFentanyl).length]).toEqual([1, 2])
     expect(JSON.stringify(v5)).not.toContain("maxCalc")
   })

@@ -11,6 +11,7 @@ import type {
 } from "./intraop-types"
 import { INTRAOP_COLUMN_MINUTES } from "./intraop-engine"
 import { localTimeOf } from "./intraop-time"
+import { FIXED_HEART_RATE, fixedHypotension, vitalBandFor } from "./vital-questions"
 import { segmentEventIds } from "./intraop-save-state"
 import { POSITIONS } from "./catalog/position"
 import { resolveIntraopEventLabel } from "./clinical-display"
@@ -875,22 +876,39 @@ export function vitalSummaryParts(vital?: VitalsEntry, language?: string): strin
   return parts
 }
 
+/** Where a row's pressure and heart rate turn red. Without an age, or in an adult, the adult limits. */
+export function rowVitalLimits(ageDays?: number | null): { systolicBelow: number; heartRateBelow: number; heartRateAbove: number } {
+  const adult = { systolicBelow: 90, heartRateBelow: 50, heartRateAbove: 130 }
+  const band = vitalBandFor(ageDays)
+  const hypotension = fixedHypotension(ageDays)
+  if (!band || hypotension?.sign !== "sbp") return adult
+  return {
+    systolicBelow: hypotension.below,
+    heartRateBelow: FIXED_HEART_RATE[band.key].bradycardiaBelow,
+    // Never sooner than in an adult: the older child's limits are for a question, not for an alarm colour.
+    heartRateAbove: Math.max(adult.heartRateAbove, FIXED_HEART_RATE[band.key].tachycardiaAbove),
+  }
+}
+
 export function buildRowSummary(
   vital: VitalsEntry | undefined,
   rowEvents: LogEvent[],
   labelOf: (event: LogEvent) => string,
   language?: string,
+  /** The patient's age in days: a healthy infant's pressure and heart rate are not red. */
+  ageDays?: number | null,
 ): RowSummary {
+  const limits = rowVitalLimits(ageDays)
   const a = vitalAbbreviations(language)
   const criticalParts: string[] = []
   const normalParts: string[] = []
   if (vital?.systolic != null) {
     const value = `${a.bp} ${vital.systolic}/${vital.diastolic ?? "?"}`
-    ;(vital.systolic < 90 ? criticalParts : normalParts).push(value)
+    ;(vital.systolic < limits.systolicBelow ? criticalParts : normalParts).push(value)
   }
   if (vital?.heartRate != null) {
     const value = `${a.hr} ${vital.heartRate}`
-    ;(vital.heartRate < 50 || vital.heartRate > 130 ? criticalParts : normalParts).push(value)
+    ;(vital.heartRate < limits.heartRateBelow || vital.heartRate > limits.heartRateAbove ? criticalParts : normalParts).push(value)
   }
   if (vital?.spO2 != null) {
     const value = `SpO2 ${vital.spO2}`

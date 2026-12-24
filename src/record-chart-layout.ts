@@ -81,6 +81,12 @@ export function layoutRecordChart(model: RecordTimetable, options: ChartLayoutOp
   const trace = (key: "systolic" | "diastolic" | "heartRate") =>
     model.vitals.filter(v => typeof v[key] === "number").map((v, i) => `${i ? "L" : "M"}${x(v.col + 0.5).toFixed(1)} ${y(v[key] as number).toFixed(1)}`).join(" ")
 
+  // A line needs two readings: a single one is drawn as a dot, or the chart would look as if nothing was measured.
+  const single = (key: "systolic" | "diastolic" | "heartRate", fill: string) => {
+    const read = model.vitals.filter(v => typeof v[key] === "number")
+    if (read.length === 1) items.push({ t: "rect", x: x(read[0]!.col + 0.5) - 2.5, y: y(read[0]![key] as number) - 2.5, w: 5, h: 5, rx: 2.5, fill })
+  }
+
   const rows: Array<BolusRow | BarsRow> = model.lanes.map(lane => lane.kind === "bolus"
     ? placeDoses(lane, c => x(c + 0.5), left, width, fs)
     : { kind: "bars", lane, h: 20 })
@@ -96,6 +102,9 @@ export function layoutRecordChart(model: RecordTimetable, options: ChartLayoutOp
   items.push({ t: "path", d: trace("diastolic"), stroke: CHART_COLORS.sbp, width: 1.1, dash: "3 3", opacity: 0.7 })
   items.push({ t: "path", d: trace("systolic"), stroke: CHART_COLORS.sbp, width: 1.7 })
   items.push({ t: "path", d: trace("heartRate"), stroke: CHART_COLORS.hr, width: 1.5 })
+  single("diastolic", CHART_COLORS.sbp)
+  single("systolic", CHART_COLORS.sbp)
+  single("heartRate", CHART_COLORS.hr)
   model.flags.forEach((f, i) => {
     items.push({ t: "line", x1: x(f.col), x2: x(f.col), y1: top - 4, y2: graphHeight - bottom, stroke: CHART_COLORS.flag, width: 0.8, dash: "3 3", opacity: 0.7 })
     const flip = x(f.col) > left + (width - left) * 0.8
