@@ -63,6 +63,17 @@ export function doseEntryRefusal(input: { text: string; unit?: string | null; lo
 }
 
 /**
+ * For a sheet opened from an entry that was refused before it: the number typed
+ * did not come along, and why. The box is left empty with it, so that a suggested
+ * dose is not taken for the one typed.
+ */
+export function notEnteredText(input: { typed: string; reason: string; locale: string }): string {
+  const typed = input.typed.trim()
+  const shown = typed.length > 20 ? `${typed.slice(0, 20)}…` : typed
+  return input.locale === "bg" ? `${shown} не е въведено. ${input.reason}` : `${shown} was not entered. ${input.reason}`
+}
+
+/**
  * Where - and + go from a dose. They stay in the range, and from a number typed
  * outside it they move towards the range, never jump to its end: - on 100000
  * must not turn it into the maximum, and + must not lower it.

@@ -2,7 +2,7 @@ import { doseConfirmProblem } from "./infusion-entry"
 import { drugOptionUnit } from "./option-library"
 import { describe, expect, it } from "vitest"
 import { DRUG_CATALOG, INFUSION_CATALOG } from "./catalog"
-import { doseEntryNotice, doseEntryRefusal, maxTypedDose, infusionEntryNotice, stepDose, typedDose, UNRANGED_DOSE_MAX } from "./dose-entry"
+import { doseEntryNotice, doseEntryRefusal, maxTypedDose, notEnteredText, infusionEntryNotice, stepDose, typedDose, UNRANGED_DOSE_MAX } from "./dose-entry"
 
 const range = { unit: "mcg", min: 1, max: 11, locale: "en" }
 
@@ -83,6 +83,14 @@ describe("what a dose box takes", () => {
     expect(acceptsTypedDose("100000001", "IU")).toBe(false)
     expect(maxTypedDose("IU/hr")).toBe(100_000_000)
     expect(maxTypedDose("mU/min")).toBe(100_000)
+  })
+})
+
+describe("an entry refused before the sheet", () => {
+  it("names what was typed and why it did not come along", () => {
+    expect(notEnteredText({ typed: "1e5", reason: "Numbers only.", locale: "en" })).toBe("1e5 was not entered. Numbers only.")
+    expect(notEnteredText({ typed: "-5", reason: "Само числа.", locale: "bg" })).toBe("-5 не е въведено. Само числа.")
+    expect(notEnteredText({ typed: "9".repeat(60), reason: "x", locale: "en" })).toBe(`${"9".repeat(20)}… was not entered. x`)
   })
 })
 
