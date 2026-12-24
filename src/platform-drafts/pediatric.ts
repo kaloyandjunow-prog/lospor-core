@@ -28,6 +28,7 @@ import { createPediatricInfusionProfileSeeds } from "../pediatric-infusion-profi
 import { createPediatricDrugProfileV2Payloads } from "../pediatric-drug-profiles-v2"
 import { createPediatricDrugProfileV3Payloads } from "../pediatric-drug-profiles-v3"
 import { createPediatricDrugProfileV4Payloads } from "../pediatric-drug-profiles-v4"
+import { createPediatricFentanylV6Payloads } from "../pediatric-drug-profiles-v6"
 import {
   LOSPOR_PEDIATRIC_RULESET_KEY,
   LOSPOR_PEDIATRIC_RULESET_NAME,
@@ -36,6 +37,7 @@ import {
   LOSPOR_PEDIATRIC_V3_RULESET_VERSION,
   LOSPOR_PEDIATRIC_V4_RULESET_VERSION,
   LOSPOR_PEDIATRIC_V5_RULESET_VERSION,
+  LOSPOR_PEDIATRIC_V6_RULESET_VERSION,
   PEDIATRIC_MAX_AGE_DAYS_EXCLUSIVE,
   type ClinicalRuleSeed,
   type DrugPolicyOverride,
@@ -668,6 +670,30 @@ export function createLosporPediatricV5Draft(): PlatformClinicalDraft {
     description: `${v4.description} v5 adds the inhaled agents' range, step and quick buttons as rules.`,
     version: LOSPOR_PEDIATRIC_V5_RULESET_VERSION,
     rules: [...v4.rules, ...pediatricAgentSeeds()],
+  }
+}
+
+/**
+ * The paediatric v6 rules: v5, with fentanyl from birth (see
+ * pediatric-drug-profiles-v6). Every other rule is v5's own. v5 is released and
+ * fingerprinted: nothing here reaches it.
+ */
+export function createLosporPediatricV6Draft(): PlatformClinicalDraft {
+  const v5 = createLosporPediatricV5Draft()
+  let replaced = false
+  const rules = v5.rules.flatMap((rule): ClinicalRuleSeed[] => {
+    if (rule.payload.kind !== "PEDIATRIC_DRUG_PROFILE" || rule.payload.medicationKey !== "Fentanyl") return [rule]
+    if (replaced) return []
+    replaced = true
+    return createPediatricFentanylV6Payloads().map(payload => ({ payload, sourceRefs: [...rule.sourceRefs] }))
+  })
+  if (!replaced) throw new Error("Pediatric v5 has no fentanyl rule for v6 to replace")
+  return {
+    ...v5,
+    id: "lospor-pediatrics-v6",
+    description: `${v5.description} v6 gives fentanyl from birth (it started at 1 year): 1 mcg/kg IV or IM, with a slider from 1 mcg to 3 mcg/kg.`,
+    version: LOSPOR_PEDIATRIC_V6_RULESET_VERSION,
+    rules,
   }
 }
 
