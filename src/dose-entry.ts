@@ -73,6 +73,12 @@ export function notEnteredText(input: { typed: string; reason: string; locale: s
   return input.locale === "bg" ? `${shown} не е въведено. ${input.reason}` : `${shown} was not entered. ${input.reason}`
 }
 
+/** The reason for notEnteredText when the sheet's box is in another unit than the entry: never converted, never dropped in silence. */
+export function otherUnitReason(input: { unit: string; locale: string }): string {
+  if (input.locale === "bg") return input.unit ? `Тук дозата се въвежда в ${input.unit}.` : "Изберете мерната единица."
+  return input.unit ? `This sheet uses ${input.unit}.` : "Choose the unit."
+}
+
 /**
  * Where - and + go from a dose. They stay in the range, and from a number typed
  * outside it they move towards the range, never jump to its end: - on 100000
