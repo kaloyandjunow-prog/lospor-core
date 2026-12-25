@@ -261,6 +261,26 @@ export function caseActivityFresh(previous: CaseActivity | null, next: CaseActiv
   return fresh
 }
 
+/**
+ * Whether anything changed between two answers, whoever changed it (10.18.0): another person, or the reader on
+ * another device. It never glows; it only tells a screen to read the case again. A screen also hears its own
+ * saves this way, which costs one read that finds nothing new.
+ */
+export function caseActivityChanged(previous: CaseActivity | null, next: CaseActivity): { entries: boolean; parts: ("preop" | "postop")[] } {
+  if (!previous) return { entries: false, parts: [] }
+  const ids = new Set([...Object.keys(previous.entries), ...Object.keys(next.entries)])
+  const entries = [...ids].some(id => {
+    const before = previous.entries[id]
+    const after = next.entries[id]
+    return !before || !after || before.addedAt !== after.addedAt || before.changedAt !== after.changedAt
+  })
+  const parts = new Set<"preop" | "postop">()
+  for (const [key, change] of Object.entries(next.fields)) {
+    if (previous.fields[key]?.at !== change.at) parts.add(key.slice(0, key.indexOf(".")) as "preop" | "postop")
+  }
+  return { entries, parts: [...parts] }
+}
+
 // ── People: colours, initials, short names ───────────────────────────────────
 
 /**

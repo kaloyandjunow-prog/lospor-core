@@ -1,3 +1,4 @@
+import { isArrestEnd, isArrestStart, withImpliedArrest } from "./intraop-suggestions/implied-arrest"
 import type { LogEvent, VitalsEntry } from "./intraop-types"
 import { INTRAOP_COLUMN_MS } from "./intraop-engine"
 
@@ -27,6 +28,8 @@ export const INTRAOP_AUTOFILL_MAX_BACKFILL_COLUMNS = INTRAOP_AUTOFILL_MAX_BACKFI
  * case is still running, so a forgotten chart cannot grow on its own.
  */
 export const INTRAOP_AUTOFILL_PAUSE_MS = 60 * 60_000
+/** A reading is copied forward for this long after it was measured; then the rows stay empty until a new one (10.18.0). */
+export const INTRAOP_AUTOFILL_MAX_AGE_MS = 30 * 60_000
 
 export function latestVitalEvent(log: LogEvent[]): LogEvent | undefined {
   return log.find(event => event.type === "vital")
@@ -195,6 +198,28 @@ function hasVitalInColumn(log: LogEvent[], colStartMs: number, colEndMs: number)
   })
 }
 
+/** When the last reading a clinician made was measured, before an instant; copies do not count. */
+function lastMeasuredVitalMs(log: readonly LogEvent[], beforeMs: number): number | null {
+  let latest: number | null = null
+  for (const event of log) {
+    if (event.autoFilled || !autoFillVitalKeys(true).some(key => typeof event[key] === "number")) continue
+    const ms = vitalTimestampMs(event)
+    if (ms !== null && ms < beforeMs && (latest === null || ms > latest)) latest = ms
+  }
+  return latest
+}
+
+/** Each cardiac arrest (or CPR nobody logged an arrest for) until ROSC, death or its own end; open-ended when none came. */
+function arrestPeriods(log: readonly LogEvent[]): { from: number; to: number }[] {
+  const events = withImpliedArrest(log)
+  const ends = events.filter(isArrestEnd).map(event => Date.parse(event.ts))
+  return events.filter(isArrestStart).map(event => {
+    const from = Date.parse(event.ts)
+    const own = event.endTs ? Date.parse(event.endTs) : NaN
+    return { from, to: Math.min(...ends.filter(end => end >= from), own > from ? own : Infinity) }
+  }).filter(period => Number.isFinite(period.from))
+}
+
 function latestVitalBeforeColumn(log: LogEvent[], chartStartMs: number, colStartMs: number): LogEvent | undefined {
   let source: LogEvent | undefined
   let sourceMs = -Infinity
@@ -298,6 +323,7 @@ export function planAutoFillVitalEvents({
   }
   if (lastCol < firstCol) return []
 
+  const arrests = arrestPeriods(log)
   const workingLog = [...log]
   const planned: PlannedAutoFilledVitalEvent[] = []
 
@@ -305,6 +331,11 @@ export function planAutoFillVitalEvents({
     const colStartMs = chartStartMs + col * COLUMN_INTERVAL_MS
     const colEndMs = colStartMs + COLUMN_INTERVAL_MS
     if (hasVitalInColumn(workingLog, colStartMs, colEndMs)) continue
+
+    const measuredMs = lastMeasuredVitalMs(log, colStartMs)
+    if (measuredMs === null || colStartMs - measuredMs > INTRAOP_AUTOFILL_MAX_AGE_MS) continue
+    // Never a reading from before an arrest carried into it or past it: nothing during it, then only what was measured since.
+    if (arrests.some(arrest => colEndMs > arrest.from && (colStartMs < arrest.to || measuredMs < arrest.to))) continue
 
     const source = latestVitalBeforeColumn(workingLog, chartStartMs, colStartMs)
     if (!source) continue

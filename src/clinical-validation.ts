@@ -2,7 +2,8 @@ import { hasPerformedProcedure, hasPlannedProcedure } from "./procedure-codes"
 import { isPediatricAge, normalizePediatricAge, type ClinicalMode, type PediatricAgeUnit } from "./pediatric"
 import { intraopEventsAfter, intraopUnconfirmedStops } from "./intraop-commands"
 import { intraopRunningAtEnd } from "./intraop-menu"
-import { parseLogEvents } from "./intraop-types"
+import { parseLogEvents, type LogEvent } from "./intraop-types"
+import { isArrestStart } from "./intraop-suggestions/implied-arrest"
 import { allergyConflicts, allergyRecords } from "./allergy-drug-check"
 
 export type ClinicalSection = "preop" | "intraop" | "postop"
@@ -604,7 +605,9 @@ export function evaluateIntraopReadiness(
     if (!hasVitals) warning("missing_vitals", "intraop.vitals")
     if (!hasMedication) warning("missing_medications", "intraop.medications")
     if (!hasFluids) warning("missing_fluids", "intraop.fluids")
-    if (!String(intraop.complications ?? "").trim()) {
+    // A complication entered on the timeline is documentation too (10.18.0).
+    const hasTimelineComplication = eventTypes.has("complication") || keyEvents.some(event => isArrestStart(event as LogEvent))
+    if (!String(intraop.complications ?? "").trim() && !hasTimelineComplication) {
       warning("missing_complication_documentation", "intraop.complications")
     }
   }

@@ -230,6 +230,7 @@ const EVENT_WORDS = {
     phaseChanged: "Phase changed", casePhase: "Case phase",
     complication: "Complication", complicationEpisode: "Complication · episode", complicationOpen: "Complication · still logging",
     defibrillation: "Defibrillation", cardioversion: "Cardioversion", synchronised: "synchronised", shock: "Shock",
+    continues: (name: string) => `${name} continues after surgery`, gasContinues: "Gas settings continue after surgery", jetContinues: "Jet ventilation continues after surgery",
     jet: "Jet ventilation", jetStarted: "Jet ventilation started", jetChanged: "Jet ventilation changed", jetStopped: "Jet ventilation stopped",
   },
   bg: {
@@ -242,6 +243,7 @@ const EVENT_WORDS = {
     phaseChanged: "Промяна на етапа", casePhase: "Етап",
     complication: "Усложнение", complicationEpisode: "Усложнение · епизод", complicationOpen: "Усложнение · записва се",
     defibrillation: "Дефибрилация", cardioversion: "Кардиоверсия", synchronised: "синхронизирана", shock: "Шок",
+    continues: (name: string) => `${name} — продължава следоперативно`, gasContinues: "Свеж газ — продължава следоперативно", jetContinues: "Jet вентилация — продължава следоперативно",
     jet: "Jet вентилация", jetStarted: "Jet вентилация — начало", jetChanged: "Jet вентилация — промяна", jetStopped: "Jet вентилация — спряна",
   },
 } as const
@@ -343,7 +345,7 @@ export function describeIntraopEvent(
     case "infusion_stop":
       return {
         key: "infusion_stopped",
-        text: w.stopped(event.name ?? w.infusion),
+        text: event.continuesAfterEnd ? w.continues(event.name ?? w.infusion) : w.stopped(event.name ?? w.infusion),
         color: "#64748b",
         sub: w.infusion,
       }
@@ -372,9 +374,7 @@ export function describeIntraopEvent(
     case "fluid_end":
       return {
         key: "fluid_completed",
-        text: event.administeredVolumeMl != null
-          ? `${w.complete(event.name ?? w.fluid)} · ${event.administeredVolumeMl} mL`
-          : w.complete(event.name ?? w.fluid),
+        text: `${(event.continuesAfterEnd ? w.continues : w.complete)(event.name ?? w.fluid)}${event.administeredVolumeMl != null ? ` · ${event.administeredVolumeMl} mL` : ""}`,
         color: "#64748b",
         sub: w.fluid,
       }
@@ -388,7 +388,7 @@ export function describeIntraopEvent(
     case "agent_stop":
       return {
         key: "agent_stopped",
-        text: w.off(event.name ?? w.agent),
+        text: event.continuesAfterEnd ? w.continues(event.name ?? w.agent) : w.off(event.name ?? w.agent),
         color: "#64748b",
         sub: w.volatile,
       }
@@ -409,7 +409,7 @@ export function describeIntraopEvent(
     case "gas_stop":
       return {
         key: "gas_stopped",
-        text: w.gasStopped,
+        text: event.continuesAfterEnd ? w.gasContinues : w.gasStopped,
         color: "#64748b",
         sub: w.gasSettings,
       }
@@ -422,7 +422,7 @@ export function describeIntraopEvent(
         sub: event.type === "jet_start" ? w.jetStarted : w.jetChanged,
       }
     case "jet_stop":
-      return { key: "jet_stopped", text: w.jetStopped, color: "#64748b", sub: w.jet }
+      return { key: "jet_stopped", text: event.continuesAfterEnd ? w.jetContinues : w.jetStopped, color: "#64748b", sub: w.jet }
     case "position_change":
       return {
         key: "position_changed",
