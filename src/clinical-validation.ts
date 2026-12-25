@@ -2,6 +2,7 @@ import { hasPerformedProcedure, hasPlannedProcedure } from "./procedure-codes"
 import { isPediatricAge, normalizePediatricAge, type ClinicalMode, type PediatricAgeUnit } from "./pediatric"
 import { intraopEventsAfter, intraopUnconfirmedStops } from "./intraop-commands"
 import { intraopRunningAtEnd } from "./intraop-menu"
+import { techniqueFamily } from "./intraop-domain"
 import { parseLogEvents, type LogEvent } from "./intraop-types"
 import { isArrestStart } from "./intraop-suggestions/implied-arrest"
 import { allergyConflicts, allergyRecords } from "./allergy-drug-check"
@@ -598,7 +599,10 @@ export function evaluateIntraopReadiness(
       || ["crystalloidsMl", "colloidsMl", "bloodMl", "infusionsMl"].some(field =>
         typeof intraop[field] === "number" && Number(intraop[field]) > 0,
       )
-    if (!hasAirway) warning("missing_airway_documentation", "intraop.airwayDevices")
+    // A spinal, a block or infiltration alone has no airway device to record (10.18.0).
+    const techniques = Array.isArray(intraop.techniques) ? intraop.techniques.filter((code): code is string => typeof code === "string") : []
+    const airwayExpected = techniques.length === 0 || techniques.some(code => !["neuraxial", "block", "local"].includes(techniqueFamily(code)))
+    if (!hasAirway && airwayExpected) warning("missing_airway_documentation", "intraop.airwayDevices")
     if (!hasArray("positions")) warning("missing_position", "intraop.positions")
     if (!hasMonitoring) warning("missing_monitoring", "intraop.monitoring")
     if (!hasArray("vascularAccesses")) warning("missing_vascular_access", "intraop.vascularAccesses")

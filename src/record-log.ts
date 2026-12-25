@@ -75,7 +75,7 @@ export function buildRecordEventLog(
     const complication = type === "complication"
     const text = type === "clinical_event" ? resolveIntraopEventLabel(event.label ?? descriptor.text, lang)
       : complication ? clinicalDisplayLabel("complication", event.label ?? "", lang, { label: event.label ?? "" })
-      : descriptor.text
+      : descriptor.detail ? `${descriptor.text} (${descriptor.detail})` : descriptor.text
     const card = cardName(event.suggestion)
     const deletedAt = isGone ? (event as DeletedLogEvent).deletedAt : null
     const row: RecordLogRow = {

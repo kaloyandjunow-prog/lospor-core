@@ -15,12 +15,15 @@ import { FIXED_HEART_RATE, fixedHypotension, vitalBandFor } from "./vital-questi
 import { segmentEventIds } from "./intraop-save-state"
 import { POSITIONS } from "./catalog/position"
 import { resolveIntraopEventLabel } from "./clinical-display"
+import { chartedEntryDetail } from "./entry-detail"
 import { tciPointsUpTo, tciPrediction, type TciModel, type TciPatient, type TciSite } from "./tci"
 
 export type DrugTotal = {
   name: string
   unit: string
   total: number
+  /** The strength of a volume, when it was recorded: millilitres of two strengths are two rows, never one sum (10.18.0). */
+  concentration?: string
   /** How many separate doses were summed — "3 × 2 mg" reads differently from one 6 mg dose. */
   count: number
 }
@@ -154,6 +157,8 @@ export type SemanticEventDescriptor = {
   text: string
   color: string
   sub?: string
+  /** The strength, route, model or weight the number stands on (10.18.0); see chartedEntryDetail. */
+  detail?: string
 }
 
 export type EventDescriptorOptions = {
@@ -274,10 +279,13 @@ function positionName(value: string | undefined, language: "en" | "bg"): string 
   return entry ? (language === "bg" ? entry.labelBg : entry.label) : value
 }
 
-export function describeIntraopEvent(
-  event: SemanticLogEvent,
-  options: EventDescriptorOptions = {},
-): SemanticEventDescriptor {
+export function describeIntraopEvent(event: SemanticLogEvent, options: EventDescriptorOptions = {}): SemanticEventDescriptor {
+  const detail = chartedEntryDetail(event, options.language ?? "en")
+  const described = describeEntry(event, options)
+  return detail ? { ...described, detail } : described
+}
+
+function describeEntry(event: SemanticLogEvent, options: EventDescriptorOptions): SemanticEventDescriptor {
   const language = options.language?.toLowerCase().startsWith("bg") ? "bg" : "en"
   const w = EVENT_WORDS[language]
   switch (event.type) {
@@ -526,8 +534,9 @@ export function calculateDrugTotals(
 ): DrugTotal[] {
   const totals = new Map<string, DrugTotal>()
   for (const drug of timetable?.drugs ?? []) {
-    const key = `${drug.name}\u0000${drug.unit}`
-    const existing = totals.get(key) ?? { name: drug.name, unit: drug.unit, total: 0, count: 0 }
+    const concentration = /^\s*m?l\b/i.test(drug.unit ?? "") && drug.concentration ? drug.concentration : undefined
+    const key = `${drug.name}\u0000${drug.unit}\u0000${concentration ?? ""}`
+    const existing = totals.get(key) ?? { name: drug.name, unit: drug.unit, ...(concentration ? { concentration } : {}), total: 0, count: 0 }
     existing.total += numeric(drug.dose)
     existing.count += 1
     totals.set(key, existing)

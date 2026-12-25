@@ -152,8 +152,21 @@ function soundOfListedName(name: string): string {
   return sound
 }
 
+/** The names on the box that clinicians say instead of the medicine's own (10.18.0). */
+const TRADE_NAMES: Readonly<Record<string, readonly string[]>> = {
+  Bupivacaine: ["Marcaine"], Levobupivacaine: ["Chirocaine"], Ropivacaine: ["Naropin"], Lidocaine: ["Xylocaine"], Mepivacaine: ["Scandonest", "Scandicaine"],
+}
+
+/** Three letters at least: "мар" is on its way to "маркаин". */
+function foundByTradeName(query: string, name: string): boolean {
+  const names = TRADE_NAMES[name]
+  const q = soundOfName(query)
+  return !!names && q.length >= 3 && names.some(trade => soundOfListedName(trade).startsWith(q))
+}
+
 /** How well a Bulgarian query matches a Latin name by sound: 0 when the name starts with it, 1 for a word that does, 2 inside a word; null when it does not. */
 export function soundScore(query: string, name: string): 0 | 1 | 2 | null {
+  if (foundByTradeName(query, name)) return 0
   if (!hasCyrillic(query)) return null
   const q = soundOfName(query)
   if (q.length < 2) return null

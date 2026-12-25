@@ -11,6 +11,7 @@ import { automationEnabled, type IntraopAutomationSettings, type UserAutomationS
 import { CONTEXT_LINK_IDS, AUTOMATIONS } from "./automations"
 import { drugClasses } from "./context"
 import { TECHNIQUE_LEAVES, TECHNIQUE_SIDES, techniqueHasSide, isPropofolTciModel, type TechniqueSide } from "../technique-smart"
+import { techniqueName } from "../technique-name"
 import { clinicalRelationForEventLabel, contextAnswerEventId, type ClinicalRelation } from "../intraop-automation-actions"
 
 /** The first six induction agents in the catalogue. Midazolam and fentanyl are
@@ -99,7 +100,8 @@ const copyFor = (id: string) => AUTOMATIONS.find(item => item.id === id) ?? {
 
 const choices = (codes: readonly string[]): ContextLinkChoice[] => codes.flatMap(code => {
   const hit = TECHNIQUE_LEAVES.find(item => item.code === code)
-  return hit ? [{ value: hit.code, label: hit.label, labelBg: hit.labelBg }] : []
+  // The full name: "Lumbar" alone is a spinal, an epidural and a combined one.
+  return hit ? [{ value: hit.code, label: techniqueName(hit.code, "en"), labelBg: techniqueName(hit.code, "bg") }] : []
 })
 
 const exact = (predicate: (code: string, ancestors: readonly string[]) => boolean): ContextLinkChoice[] =>
@@ -272,9 +274,8 @@ export function contextLinkSuggestions(log: readonly LogEvent[], context: Contex
     if (missing) {
       const source = contextSource(`technique-side:${missing}`, iso(context.now))
       if (!answerExists(log, CONTEXT_LINK_IDS.perineuralSide, source.id)) {
-        const hit = TECHNIQUE_LEAVES.find(item => item.code === canonicalTechnique(missing))
         result.push(item(CONTEXT_LINK_IDS.perineuralSide, "side", source, context,
-          [`${hit?.label ?? missing}: which side?`, `${hit?.labelBg ?? missing}: коя страна?`], { techniqueCode: canonicalTechnique(missing) }))
+          [`${techniqueName(missing, "en")}: which side?`, `${techniqueName(missing, "bg")}: коя страна?`], { techniqueCode: canonicalTechnique(missing) }))
       }
     }
   }
@@ -349,9 +350,8 @@ export function contextLinkSuggestions(log: readonly LogEvent[], context: Contex
       if (hasTechniqueEvent(log, label, code)) continue
       const source = contextSource(`technique-event:${code}`, iso(context.now))
       if (answerExists(log, CONTEXT_LINK_IDS.techniqueEvent, source.id)) continue
-      const hit = TECHNIQUE_LEAVES.find(item => item.code === code)
       result.push(item(CONTEXT_LINK_IDS.techniqueEvent, "technique-event", source, context,
-        [`${hit?.label ?? code}: record the ${label.toLowerCase()} event?`, `${hit?.labelBg ?? code}: да се запише ли събитието „${eventLabelBg(label)}“?`], {
+        [`${techniqueName(code, "en")}: record the ${label.toLowerCase()} event?`, `${techniqueName(code, "bg")}: да се запише ли събитието „${eventLabelBg(label)}“?`], {
           techniqueChoices: choices([code]), techniqueCode: code, eventLabel: label,
           clinicalRelation: clinicalRelationForEventLabel(label) ?? undefined,
         }))
