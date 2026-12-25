@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { catalogueNameMatches, DIAGNOSIS_SYNONYMS, MEDICINE_SYNONYMS, PROCEDURE_SYNONYMS, soundOfName, soundScore } from "./bulgarian-search"
+import { catalogueNameMatches, diagnosisSynonymCodes, DIAGNOSIS_SYNONYMS, MEDICINE_SYNONYMS, PROCEDURE_SYNONYMS, soundOfName, soundScore } from "./bulgarian-search"
 import { searchMedications } from "./medications"
 import { searchIcd10, searchProcedures } from "./search"
 import { icd10Rows } from "./vocabulary/icd10"
@@ -49,5 +49,15 @@ describe("searching in Bulgarian", () => {
     expect(catalogueNameMatches("фентанил", "Fentanyl")).toBe(true)
     expect(catalogueNameMatches("магнезиев", "Magnesium sulfate")).toBe(true)
     expect(catalogueNameMatches("пропофол", "Fentanyl")).toBe(false)
+  })
+})
+
+describe("the abbreviations the clinical lead corrected", () => {
+  it("finds the aortic valve by АоС and АоИ, and embolism by БТЕ only", () => {
+    expect(diagnosisSynonymCodes("АоС")).toEqual(["I35.0"])
+    expect(diagnosisSynonymCodes("аои")).toEqual(["I35.1"])
+    expect(diagnosisSynonymCodes("БТЕ")[0]).toBe("I26")
+    expect(diagnosisSynonymCodes("АС")).toEqual([])
+    expect(diagnosisSynonymCodes("БЕ")).toEqual([])
   })
 })
