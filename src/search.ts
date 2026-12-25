@@ -98,6 +98,17 @@ export function mergeIcd10Results(
   return results
 }
 
+/** The chapters of ICD-10, filed among the codes under their Roman numerals. */
+export const ICD10_CHAPTERS = [
+  "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI",
+  "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII",
+] as const
+
+/** A chapter or a block ("H40-H42 Глаукома"): a heading over diagnoses, so its name must not take their place in a search. */
+export function isIcd10Heading(code: string): boolean {
+  return code.includes("-") || (ICD10_CHAPTERS as readonly string[]).includes(code)
+}
+
 /** Whether a label matches, using the same prefix/substring rule as the API. */
 export function icd10LabelMatches(label: string | null | undefined, query: string): boolean {
   if (!label) return false
@@ -138,7 +149,7 @@ export function selectIcd10Candidates(
   }
 
   const byBgLabel = locale === "bg"
-    ? rows.filter(row => icd10LabelMatches(row.labelBg, trimmed)).slice(0, ICD10_LABEL_TAKE)
+    ? rows.filter(row => !isIcd10Heading(row.code) && icd10LabelMatches(row.labelBg, trimmed)).slice(0, ICD10_LABEL_TAKE)
     : []
   const byEnLabel = rows
     .filter(row => icd10LabelMatches(row.labelEn, trimmed))
