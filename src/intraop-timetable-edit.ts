@@ -48,6 +48,8 @@ export type TimetableEditContext = {
   after: TimetableData
   chartStart: Date | string | number
   now: Date | string | number
+  /** The start of the case: nothing entered in its column is stamped before it. */
+  startedAt?: Date | string | number | null
   newId: () => string
   /**
    * Entries this editor deleted earlier, by id (10.0.0). An undo brings a
@@ -81,7 +83,7 @@ export function timetableEditToEventOps(context: TimetableEditContext): IntraopE
     const prior = priorId ? context.retired?.get(priorId) : undefined
     const priorMs = prior ? Date.parse(prior.ts) : NaN
     if (Number.isFinite(priorMs) && Math.floor((priorMs - chartStartMs) / INTRAOP_COLUMN_MS) === Math.floor(column)) return prior!.ts
-    return intraopStampForColumn({ chartStart: context.chartStart, column, now: context.now })
+    return intraopStampForColumn({ chartStart: context.chartStart, column, now: context.now, startedAt: context.startedAt })
   }
   const updated = new Map<string, LogEvent>()
   const update = (id: string | undefined, patch: Partial<LogEvent>) => {

@@ -122,6 +122,8 @@
     "./infusion-entry": "./src/infusion-entry.ts",
     "./dose-rounding": "./src/dose-rounding.ts",
     "./dose-entry": "./src/dose-entry.ts",
+    "./quick-amount": "./src/quick-amount.ts",
+    "./usual-values": "./src/usual-values.ts",
     "./platform-clinical-drafts": "./src/platform-clinical-drafts.ts",
     "./lab-unit-conversion": "./src/lab-unit-conversion.ts",
     "./ehr-import": "./src/ehr-import.ts",
