@@ -78,8 +78,8 @@ function detailsFrom(device: string, source: Record<string, unknown>): AirwayDev
   return details as AirwayDeviceCompletenessInput
 }
 
-/** What a tube depth can be at all; anything else is left out. It lives only on the entry: the old per-kind fields have no place for it. */
-export const TUBE_DEPTH_CM = { min: 5, max: 40 } as const
+/** What a tube depth can be at all, as the wheel offers it (its 0 means none is recorded); anything else is left out. It lives only on the entry: the old per-kind fields have no place for it. */
+export const TUBE_DEPTH_CM = { min: 0.5, max: 30 } as const
 
 const instant = (value: unknown) => (typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null)
 

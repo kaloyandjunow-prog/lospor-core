@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { airwayDeviceEntryLines, legacyFieldsFromEntries, parseAirwayDeviceEntries } from "./airway-device-entries"
-import { tubeDepthChoices } from "./airway-smart"
+import { tubeDepthFromDigits, tubeDepthWheel } from "./airway-smart"
 import { FLUID_CATALOG } from "./catalog/intraop-fluids"
 import { evaluatePreopReadiness, evaluatePreopSectionCompletion, mallampatiRequired } from "./clinical-validation"
 import { isAirwayDeviceComplete } from "./intraop-domain"
@@ -11,14 +11,20 @@ import { rcriRiskBand, riskBandReady } from "./risk"
 const adult = { clinicalMode: "ADULT" as const, ageYears: 40, heightCm: 170, weightKg: 70, sex: "FEMALE" }
 
 describe("tube depth", () => {
-  it("offers buttons and marks the equipment card's depth; an infant or a nasal tube has none marked", () => {
-    expect(tubeDepthChoices("ORAL_ETT", adult as never)).toEqual({ values: [18, 19, 20, 21, 22, 23, 24, 25, 26], suggested: expect.any(Number) })
-    const child = tubeDepthChoices("ORAL_ETT", { clinicalMode: "PEDIATRIC", age: { value: 6, unit: "YEARS" }, weightKg: 20 } as never)!
-    expect(child.suggested).toBe(15)
-    expect(child.values).toContain(15.5)
-    expect(tubeDepthChoices("ORAL_ETT", { clinicalMode: "PEDIATRIC", age: { value: 3, unit: "MONTHS" }, weightKg: 6 } as never)!.suggested).toBeNull()
-    expect(tubeDepthChoices("NASAL_ETT", adult as never)!.suggested).toBeNull()
-    expect(tubeDepthChoices("LMA", adult as never)).toBeNull()
+  it("is a wheel from 0 to 30 cm, filled in with the equipment card's depth where there is one", () => {
+    const oral = tubeDepthWheel("ORAL_ETT", adult as never)!
+    expect([oral.values[0], oral.values[30], oral.values.length, oral.suggested]).toEqual([0, 30, 31, 21])
+    expect(tubeDepthWheel("ORAL_ETT", { ...adult, heightCm: 182, sex: "MALE" } as never)!.suggested).toBe(22)
+    expect(tubeDepthWheel("ORAL_ETT", { ...adult, heightCm: null } as never)!.suggested).toBeNull()
+    const child = tubeDepthWheel("ORAL_ETT", { clinicalMode: "PEDIATRIC", age: { value: 7, unit: "YEARS" }, weightKg: 22 } as never)!
+    expect([child.suggested, child.values.length]).toEqual([15.5, 61])
+    expect(tubeDepthWheel("ORAL_ETT", { clinicalMode: "PEDIATRIC", age: { value: 3, unit: "MONTHS" }, weightKg: 6 } as never)!.suggested).toBeNull()
+    expect(tubeDepthWheel("NASAL_ETT", adult as never)!.suggested).toBeNull()
+    expect(tubeDepthWheel("LMA", adult as never)).toBeNull()
+    expect(tubeDepthFromDigits("23", oral.values)).toBe(23)
+    expect(tubeDepthFromDigits("155", child.values)).toBe(15.5)
+    expect(tubeDepthFromDigits("155", oral.values)).toBeNull()
+    expect(tubeDepthFromDigits("31", oral.values)).toBeNull()
   })
   it("is kept on the entry, shown, never required, and stays out of the old fields", () => {
     const entry = (details: object) => parseAirwayDeviceEntries([{ id: "a", device: "ORAL_ETT", status: "in_use", details: { oralTubeSize: 7.5, oralCuffed: true, ...details } }])
@@ -26,6 +32,8 @@ describe("tube depth", () => {
     expect(airwayDeviceEntryLines(entry({ tubeDepthCm: 21 }), words)).toEqual(["Oral ETT 7.5 cuffed, 21 cm"])
     expect(airwayDeviceEntryLines(entry({}), words)).toEqual(["Oral ETT 7.5 cuffed"])
     expect(entry({ tubeDepthCm: 400 })[0]!.details).not.toHaveProperty("tubeDepthCm")
+    expect(entry({ tubeDepthCm: 0 })[0]!.details).not.toHaveProperty("tubeDepthCm")
+    expect(entry({ tubeDepthCm: 3 })[0]!.details.tubeDepthCm).toBe(3)
     expect(isAirwayDeviceComplete("ORAL_ETT", { oralTubeSize: 7.5, oralCuffed: true })).toBe(true)
     expect(legacyFieldsFromEntries(entry({ tubeDepthCm: 21 }))).not.toHaveProperty("tubeDepthCm")
   })
