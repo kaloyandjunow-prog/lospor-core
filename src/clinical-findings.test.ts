@@ -19,7 +19,8 @@ describe("tube depth", () => {
     const child = tubeDepthWheel("ORAL_ETT", { clinicalMode: "PEDIATRIC", age: { value: 7, unit: "YEARS" }, weightKg: 22 } as never)!
     expect([child.suggested, child.values.length]).toEqual([15.5, 61])
     expect(tubeDepthWheel("ORAL_ETT", { clinicalMode: "PEDIATRIC", age: { value: 3, unit: "MONTHS" }, weightKg: 6 } as never)!.suggested).toBeNull()
-    expect(tubeDepthWheel("NASAL_ETT", adult as never)!.suggested).toBeNull()
+    const nasal = (patient: object) => tubeDepthWheel("NASAL_ETT", { ...adult, ...patient } as never)!.suggested
+    expect([nasal({}), nasal({ sex: "MALE", heightCm: null }), nasal({ sex: null }), nasal({ clinicalMode: "PEDIATRIC", age: { value: 7, unit: "YEARS" } })]).toEqual([26, 28, null, null])
     expect(tubeDepthWheel("LMA", adult as never)).toBeNull()
     expect(tubeDepthFromDigits("23", oral.values)).toBe(23)
     expect(tubeDepthFromDigits("155", child.values)).toBe(15.5)

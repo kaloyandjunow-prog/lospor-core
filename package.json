@@ -59,6 +59,7 @@
     "./api": "./src/api.ts",
     "./case-payloads": "./src/case-payloads.ts",
     "./allergy-drug-check": "./src/allergy-drug-check.ts",
+    "./allergens": "./src/allergens.ts",
     "./case-readiness": "./src/case-readiness.ts",
     "./clinical-validation": "./src/clinical-validation.ts",
     "./monitor-scan": "./src/monitor-scan.ts",

@@ -124,14 +124,19 @@ export type TubeDepthWheel = { values: number[]; suggested: number | null }
 
 /**
  * The depth wheel (10.18.0), at the lips or at the nostril: 0 to 30 cm, by a half for a child. It is filled in with the
- * equipment card's depth for an oral tube; without one (no height, under 2 years, a nasal tube) it starts empty.
+ * equipment card's depth for an oral tube and, for an adult's nasal tube, with 26 cm for a woman and 28 cm for a man at the
+ * nostril (Reed and Clinton 1997, https://read.qxmd.com/read/9408424). Without a suggestion (no height or sex, under
+ * 2 years, a child's nasal tube) it starts empty.
  */
+const ADULT_NASAL_DEPTH_CM: Readonly<Record<string, number>> = { FEMALE: 26, F: 26, MALE: 28, M: 28 }
+
 export function tubeDepthWheel(device: string, patient: AirwayPatient): TubeDepthWheel | null {
   if (device !== "ORAL_ETT" && device !== "NASAL_ETT") return null
   const child = patient.clinicalMode === "PEDIATRIC"
   const step = child ? 0.5 : 1
   const values = Array.from({ length: TUBE_DEPTH_CM.max / step + 1 }, (_, index) => index * step)
-  if (device === "NASAL_ETT" || (!child && !patient.heightCm)) return { values, suggested: null }
+  if (device === "NASAL_ETT") return { values, suggested: child ? null : ADULT_NASAL_DEPTH_CM[patient.sex ?? ""] ?? null }
+  if ((!child && !patient.heightCm)) return { values, suggested: null }
   const text = calcEquipment({ ...patient }).flatMap(category => category.items).find(item => item.label === "ETT depth (lip)")?.value
   const depth = /manual/i.test(text ?? "") ? null : firstNumber(text)
   return { values, suggested: depth != null && values.includes(depth) ? depth : null }
