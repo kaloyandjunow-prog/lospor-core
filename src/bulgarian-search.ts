@@ -1,3 +1,4 @@
+import { MORE_DIAGNOSIS_SYNONYMS, MORE_PROCEDURE_SYNONYMS } from "./bulgarian-search-words"
 import { MEDICATION_NAMES_BG } from "./catalog/medication-names-bg"
 
 /**
@@ -8,7 +9,8 @@ import { MEDICATION_NAMES_BG } from "./catalog/medication-names-bg"
  * Three small lists and one spelling rule close that gap, here so the server, the phone offline and the
  * timeline's own search answer alike.
  *
- * The two lists below are for the clinical lead to read and correct: nothing else needs to change.
+ * The lists below, and the longer ones in bulgarian-search-words.ts, are for the clinical lead to read and correct:
+ * nothing else needs to change.
  */
 
 /* ---------- diagnoses: abbreviations and everyday names → ICD-10 ---------- */
@@ -57,6 +59,7 @@ export const DIAGNOSIS_SYNONYMS: ReadonlyArray<{ words: readonly string[]; codes
   { words: ["прееклампсия", "ПЕ"], codes: ["O14", "O14.1", "O14.0", "O14.9"] },
   { words: ["HELLP", "ХЕЛП"], codes: ["O14.2"] },
   { words: ["ЖДА", "желязодефицитна анемия"], codes: ["D50", "D50.9"] },
+  ...MORE_DIAGNOSIS_SYNONYMS,
 ])
 
 /* ---------- operations: everyday names → the operation list's groups ---------- */
@@ -79,6 +82,7 @@ export const PROCEDURE_SYNONYMS: ReadonlyArray<{ words: readonly string[]; group
   { words: ["перде", "катаракта"], groups: ["Eye procedures"] },
   { words: ["сливици", "трета сливица", "аденоиди"], groups: ["Tonsilectomy and adenoidectomy"] },
   { words: ["щитовидна жлеза", "струма", "гуша"], groups: ["Thyroidectomy"] },
+  ...MORE_PROCEDURE_SYNONYMS,
 ])
 
 /* ---------- medicines the spelling rule cannot reach ---------- */
@@ -98,21 +102,42 @@ export const MEDICINE_SYNONYMS: ReadonlyArray<{ words: readonly string[]; atc: r
 
 const plain = (text: string) => text.normalize("NFC").trim().toLowerCase().replace(/[.„“"]/g, "").replace(/\s+/g, " ")
 
+/** What a word is found by: "рак на гърдата" and "рак гърдата" are one. */
+export const synonymKey = (text: string): string => plain(text).replace(/ на(?= |$)/g, "")
+
 function lookup<T extends { words: readonly string[] }>(list: readonly T[]): Map<string, T> {
   const map = new Map<string, T>()
-  for (const entry of list) for (const word of entry.words) map.set(plain(word), entry)
+  for (const entry of list) for (const word of entry.words) map.set(synonymKey(word), entry)
   return map
 }
 const DIAGNOSES = lookup(DIAGNOSIS_SYNONYMS)
 const PROCEDURES = lookup(PROCEDURE_SYNONYMS)
 const MEDICINES = lookup(MEDICINE_SYNONYMS)
 
-/** The ICD-10 codes an abbreviation or everyday name means; empty when it is not one. */
-export const diagnosisSynonymCodes = (query: string): readonly string[] => DIAGNOSES.get(plain(query))?.codes ?? []
+/** From this many letters on, a name still being typed already shows what it is on its way to. */
+const UNFINISHED_MIN = 4
+const UNFINISHED_TAKE = 10
+
+/** What every name beginning with these letters means first, in the list's order. */
+function startingWith<T>(map: ReadonlyMap<string, T>, query: string, first: (entry: T) => string): string[] {
+  if (plain(query).length < UNFINISHED_MIN) return []
+  const q = synonymKey(query), found = new Set<string>()
+  for (const [word, entry] of map) {
+    if (word.startsWith(q)) found.add(first(entry))
+    if (found.size >= UNFINISHED_TAKE) break
+  }
+  return [...found]
+}
+
+/** The ICD-10 codes an abbreviation or everyday name means, whole or still being typed; empty when it is not one. */
+export const diagnosisSynonymCodes = (query: string): readonly string[] =>
+  DIAGNOSES.get(synonymKey(query))?.codes ?? startingWith(DIAGNOSES, query, entry => entry.codes[0]!)
 /** The operation groups an everyday name means; empty when it is not one. */
-export const procedureSynonymGroups = (query: string): readonly string[] => PROCEDURES.get(plain(query))?.groups ?? []
+export const procedureSynonymGroups = (query: string): readonly string[] => PROCEDURES.get(synonymKey(query))?.groups ?? []
+/** The operation groups a name still being typed is on its way to. */
+export const unfinishedProcedureGroups = (query: string): readonly string[] => startingWith(PROCEDURES, query, entry => entry.groups[0]!)
 /** The ATC codes a Bulgarian medicine name means; empty when the spelling rule covers it. */
-export const medicineSynonymAtc = (query: string): readonly string[] => MEDICINES.get(plain(query))?.atc ?? []
+export const medicineSynonymAtc = (query: string): readonly string[] => MEDICINES.get(synonymKey(query))?.atc ?? []
 
 export const hasCyrillic = (text: string): boolean => /[а-я]/i.test(text)
 

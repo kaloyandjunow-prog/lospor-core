@@ -1,4 +1,4 @@
-import { diagnosisSynonymCodes, procedureSynonymGroups } from "./bulgarian-search"
+import { diagnosisSynonymCodes, procedureSynonymGroups, unfinishedProcedureGroups } from "./bulgarian-search"
 import { procedureGroupTag, procedureQueryWords } from "./procedure-codes"
 
 export type ClinicalSearchKind = "icd10" | "procedure" | "medication"
@@ -331,12 +331,14 @@ export function searchProcedures(
   const words = typed.map((word, i) => read[i] && read[i] !== word ? [word, read[i]] : [word])
   // An everyday name ("секцио", "ТПТ") means its groups, ahead of whatever its letters match.
   const meant = procedureSynonymGroups(q)
+  // Still being typed ("циркумциз"): what it is on its way to is shown too, in its usual place.
+  const near = meant.length > 0 ? [] : unfinishedProcedureGroups(q)
   const bestPerGroup = new Map<string, { row: ProcedureSearchRow; score: number }>()
   for (const row of rows) {
     const synonym = meant.indexOf(row.group)
     // Abbreviations are short and sit inside unrelated words ("тур" in "руптура"): only what they mean is shown.
     if (meant.length > 0 && synonym < 0 && q.length <= 4) continue
-    const matches = synonym >= 0 || row.code.toLowerCase().startsWith(q) || wordsMatch(row, words)
+    const matches = synonym >= 0 || near.includes(row.group) || row.code.toLowerCase().startsWith(q) || wordsMatch(row, words)
     if (!matches) continue
 
     const score = procedureScore(row, q) + (synonym >= 0 ? PROCEDURE_SCORE_SYNONYM - synonym : 0)

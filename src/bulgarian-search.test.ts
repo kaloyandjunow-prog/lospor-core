@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { catalogueNameMatches, diagnosisSynonymCodes, DIAGNOSIS_SYNONYMS, MEDICINE_SYNONYMS, PROCEDURE_SYNONYMS, soundOfName, soundScore } from "./bulgarian-search"
+import { catalogueNameMatches, diagnosisSynonymCodes, DIAGNOSIS_SYNONYMS, MEDICINE_SYNONYMS, PROCEDURE_SYNONYMS, soundOfName, soundScore, synonymKey } from "./bulgarian-search"
 import { searchMedications } from "./medications"
 import { searchIcd10, searchProcedures } from "./search"
 import { icd10Rows } from "./vocabulary/icd10"
@@ -35,9 +35,29 @@ describe("searching in Bulgarian", () => {
     expect(PROCEDURE_SYNONYMS.flatMap(entry => entry.groups).filter(group => !groups.has(group))).toEqual([])
     expect(MEDICINE_SYNONYMS.flatMap(entry => entry.atc).filter(code => !atc.has(code))).toEqual([])
     for (const list of [DIAGNOSIS_SYNONYMS, PROCEDURE_SYNONYMS, MEDICINE_SYNONYMS]) {
-      const words = list.flatMap(entry => entry.words.map(word => word.toLowerCase()))
+      const words = list.flatMap(entry => entry.words.map(synonymKey))
       expect(words.filter((word, index) => words.indexOf(word) !== index)).toEqual([])
     }
+  })
+
+  it.each([
+    ["захарен диабет тип 2", "E11"], ["миокарден инфаркт", "I21"], ["ожирение", "E66"], ["хипотиреоза", "E03"], ["хемодиализа", "Z99.2"], ["чернодробна цироза", "K74.6"],
+    ["мозъчен тумор", "D43.2"], ["субдурален хематом", "I62.0"], ["фрактура на бедрената шийка", "S72.0"], ["счупване бедрена шийка", "S72.0"], ["миома", "D25"],
+    ["рак на гърдата", "C50"], ["карцином на дебело черво", "C18"], ["рак простата", "C61"], ["политравма", "T07"], ["крипторхизъм", "Q53"], ["аденоидна вегетация", "J35.2"],
+    ["обструктивна сънна апнея", "G47.3"], ["анемия", "D64.9"],
+  ])("%s finds the diagnosis first", (query, code) => {
+    expect(searchIcd10(icd10Rows(), query, "bg")[0]!.code).toBe(code)
+  })
+
+  it("a name still being typed already shows its diagnosis or operation", () => {
+    expect(searchIcd10(icd10Rows(), "миокарден инф", "bg")[0]!.code).toBe("I21")
+    expect(searchIcd10(icd10Rows(), "ожир", "bg")[0]!.code).toBe("E66")
+    expect(searchProcedures(procedureRows(), "обрязв")[0]!.group).toBe("Circumcision")
+    expect(diagnosisSynonymCodes("ожи")).toEqual([])
+  })
+
+  it.each([["циркумцизио", "Circumcision"], ["херния", "Abdominal wall repair (including hernia)"], ["менискус", "Joint tissue excision (excluding discectomy)"], ["миома", "Female upper genital tract excision"]])("%s finds the operation first", (query, group) => {
+    expect(searchProcedures(procedureRows(), query)[0]!.group).toBe(group)
   })
 
   it("leaves a search in Latin letters alone", () => {
