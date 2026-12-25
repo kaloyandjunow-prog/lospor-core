@@ -177,6 +177,8 @@ export type CaseActivity = {
    * became visible.
    */
   revision?: string
+  /** When the case ended, null while it runs (10.18.0): ending it, or Resume, may leave no entry of its own. */
+  endedAt?: string | null
 }
 
 export type CaseActivityAnswer = CaseActivity | { enabled: false } | { enabled: true; unchanged: true; latestAt: string | null; revision?: string }
@@ -278,7 +280,8 @@ export function caseActivityChanged(previous: CaseActivity | null, next: CaseAct
   for (const [key, change] of Object.entries(next.fields)) {
     if (previous.fields[key]?.at !== change.at) parts.add(key.slice(0, key.indexOf(".")) as "preop" | "postop")
   }
-  return { entries, parts: [...parts] }
+  const ended = previous.endedAt !== undefined && next.endedAt !== undefined && previous.endedAt !== next.endedAt
+  return { entries: entries || ended, parts: [...parts] }
 }
 
 // ── People: colours, initials, short names ───────────────────────────────────

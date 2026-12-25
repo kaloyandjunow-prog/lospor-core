@@ -113,6 +113,14 @@ describe("the reader's own change on another device (10.18.0)", () => {
     const field = base({ entries: { a: row(null) }, fields: { "postop.disposition": { by: "me", at: "2026-12-12T08:00:10.000Z" } } })
     expect(caseActivityChanged(previous, field)).toEqual({ entries: false, parts: ["postop"] })
   })
+  it("is the case ended or resumed elsewhere, even with no entry for it", () => {
+    const running = base({ entries: {}, endedAt: null })
+    const ended = base({ entries: {}, endedAt: "2026-12-12T09:00:00.000Z" })
+    expect(caseActivityChanged(running, ended).entries).toBe(true)
+    expect(caseActivityChanged(ended, running).entries).toBe(true)
+    // A server that does not say (before 10.18.0) is not a change.
+    expect(caseActivityChanged(base({ entries: {} }), ended).entries).toBe(false)
+  })
   it("is nothing on the first answer, or when nothing changed", () => {
     const same = base({ entries: { a: row(null) } })
     expect(caseActivityChanged(null, same)).toEqual({ entries: false, parts: [] })

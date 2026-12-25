@@ -19,7 +19,7 @@ export type RecordLane =
   | { kind: "bolus"; name: string; doses: RecordDose[] }
   | { kind: "bars"; tone: "infusion" | "agent" | "gas" | "fluid" | "position"; name: string; bars: RecordBar[]; total?: string }
 
-export type RecordVitalPoint = { col: number } & Pick<VitalsEntry, "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2" | "temp">
+export type RecordVitalPoint = { col: number } & Pick<VitalsEntry, "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2" | "temp"> & { /** Copied from the reading before, not measured (10.18.0). */ autoFilled?: true }
 export type RecordEpisode = { fromCol: number; toCol: number; label: string }
 export type RecordFlag = { col: number; label: string }
 
@@ -162,7 +162,7 @@ export function buildRecordTimetable(kev: unknown, clock: RecordClock, locale: s
 
   const flags = events.filter(e => e.label && e.kind !== "complication").map(e => ({ col: e.colIdx, label: String(e.label) }))
   const points: RecordVitalPoint[] = vitals
-    .map((v, col) => ({ col, systolic: v.systolic, diastolic: v.diastolic, heartRate: v.heartRate, spO2: v.spO2, etco2: v.etco2, temp: v.temp }))
+    .map((v, col) => ({ col, systolic: v.systolic, diastolic: v.diastolic, heartRate: v.heartRate, spO2: v.spO2, etco2: v.etco2, temp: v.temp, ...(v.autoFilled ? { autoFilled: true as const } : {}) }))
     .filter(v => [v.systolic, v.diastolic, v.heartRate, v.spO2, v.etco2, v.temp].some(finite))
 
   return { firstCol: 0, lastCol, vitals: points, lanes, episodes, flags, time }
