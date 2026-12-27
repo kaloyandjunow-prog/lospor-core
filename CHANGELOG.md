@@ -1,5 +1,21 @@
 # Changelog - LOSPOR Core
 
+## [Unreleased]
+
+### Added
+
+- **A fluid can be charted as a bolus**, beside a bag and a rate: its own entry, with its own time and volume. A bolus out
+  of a bag that is already running is not counted twice.
+- **A total entered by hand for each fluid** (`fluid_total`). It replaces what the chart adds up to for that fluid, and
+  what is given after it is added on top. Balance, summary and record follow it, and mark it as entered by hand.
+- **One source for what the summary and the printed record say** (`record-facts`): age in the unit it was entered in
+  (5 days, 60 days, 24 months), all diagnoses and procedures, preoperative vitals and risk scores.
+
+### Changed
+
+- Mannitol, lipid emulsion and other fluids of category "Other" count in the fluid balance.
+- A risk score whose questions were not answered shows no risk level, unless it is already high.
+
 ## [10.18.1] - 2026-12-26
 
 Released with API 10.18.1, Web 10.18.1 and PWA 10.18.1.

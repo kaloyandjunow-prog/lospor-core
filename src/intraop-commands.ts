@@ -64,7 +64,8 @@ export function intraopItemRef(event: LogEvent): ItemRef | null {
     case "infusion_start": return event.infId ? { kind: "infusion", key: event.infId, role: "start" } : null
     case "infusion_rate": return event.infId ? { kind: "infusion", key: event.infId, role: "change" } : null
     case "infusion_stop": return event.infId ? { kind: "infusion", key: event.infId, role: "stop" } : null
-    case "fluid_start": return event.fluidId ? { kind: "fluid", key: event.fluidId, role: "start" } : null
+    // A bolus is given at once: an entry of its own, never something that runs.
+    case "fluid_start": return event.fluidId && !event.bolus ? { kind: "fluid", key: event.fluidId, role: "start" } : null
     case "fluid_rate": return event.fluidId ? { kind: "fluid", key: event.fluidId, role: "change" } : null
     case "fluid_end": return event.fluidId ? { kind: "fluid", key: event.fluidId, role: "stop" } : null
     case "agent_start": return event.name ? { kind: "agent", key: event.name, role: "start" } : null

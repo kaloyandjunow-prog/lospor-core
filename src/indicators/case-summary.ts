@@ -239,7 +239,7 @@ export function summarizeCaseIndicators(input: CaseIndicatorInput, config: Indic
   const all = [...drugNames, ...infusionNames]
   const volatile = timetable.agents.some(agent => !agent.planned)
 
-  const fluids = calculateDeliveredFluidTotals(timetable.fluids, end ?? new Date(input.startedAt.getTime() + (lastColumn + 1) * INTRAOP_COLUMN_MINUTES * 60_000))
+  const fluids = calculateDeliveredFluidTotals(timetable.fluids, end ?? new Date(input.startedAt.getTime() + (lastColumn + 1) * INTRAOP_COLUMN_MINUTES * 60_000), undefined, null, timetable.fluidTotals)
   const hours = durationMin && durationMin > 0 ? durationMin / 60 : null
   const footprint = gasFootprint(timetable.agents, timetable.gasSettings ?? [])
 
