@@ -128,6 +128,8 @@
     "./technique-routes": "./src/technique-routes.ts",
     "./entry-detail": "./src/entry-detail.ts",
     "./usual-values": "./src/usual-values.ts",
+    "./value-checks": "./src/value-checks.ts",
+    "./handover-limits": "./src/handover-limits.ts",
     "./platform-clinical-drafts": "./src/platform-clinical-drafts.ts",
     "./lab-unit-conversion": "./src/lab-unit-conversion.ts",
     "./ehr-import": "./src/ehr-import.ts",

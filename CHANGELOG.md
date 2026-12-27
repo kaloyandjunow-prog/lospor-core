@@ -10,11 +10,16 @@
   what is given after it is added on top. Balance, summary and record follow it, and mark it as entered by hand.
 - **One source for what the summary and the printed record say** (`record-facts`): age in the unit it was entered in
   (5 days, 60 days, 24 months), all diagnoses and procedures, preoperative vitals and risk scores.
+- **"Are you sure?" for unusual values** (`value-checks`), with limits by age for weight, height, heart rate, systolic
+  pressure and breathing rate, and one set for labs, SpO₂, temperature, tube size, fluids, urine and blood loss. It
+  replaces `intraopVitalWarning`.
+- **Handover alert limits by age** (`handover-limits`): a newborn's sheet no longer asks for a call at a heart rate of 121.
 
 ### Changed
 
 - Mannitol, lipid emulsion and other fluids of category "Other" count in the fluid balance.
 - A risk score whose questions were not answered shows no risk level, unless it is already high.
+- No complication is asked about while the diastolic pressure is not below the systolic: the reading is corrected first.
 
 ## [10.18.1] - 2026-12-26
 
