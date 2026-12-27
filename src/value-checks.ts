@@ -89,6 +89,32 @@ function limitsOf(field: CheckedField, patient: ValueCheckPatient): Limits {
   }
 }
 
+/** The quick buttons for a child's urine and blood loss, in mL/kg (approved by the clinical lead on 27.12.2026). */
+const QUICK_ML_PER_KG = { urineMl: [1, 2, 5, 10], bloodLossMl: [5, 10, 20, 40] } as const
+const ADULT_QUICK_ML = [100, 250, 500, 1000] as const
+
+export type VolumeEntry = {
+  /** What each button enters, in mL; `mlPerKg` only for a child. Empty for a child with no weight. */
+  quick: readonly { ml: number; mlPerKg?: number }[]
+  step: number
+  /** Where a slider ends; null: at the field's own maximum. A larger volume can still be typed. */
+  sliderMax: number | null
+}
+
+/** How a urine output or a blood loss is entered: by weight for a child, by the usual volumes for an adult. */
+export function volumeEntry(field: "urineMl" | "bloodLossMl", patient: ValueCheckPatient): VolumeEntry {
+  const band = vitalBandFor(patient.ageDays)
+  if (!band || band.key === "ADULT" || band.key === "OLDER") return { quick: ADULT_QUICK_ML.map(ml => ({ ml })), step: 50, sliderMax: null }
+  const weight = isNumber(patient.weightKg) && patient.weightKg > 0 ? patient.weightKg : null
+  if (weight == null) return { quick: [], step: 5, sliderMax: null }
+  const rounded = (ml: number) => ml < 20 ? Math.max(1, Math.round(ml)) : Math.round(ml / 5) * 5
+  return {
+    quick: QUICK_ML_PER_KG[field].map(mlPerKg => ({ ml: rounded(weight * mlPerKg), mlPerKg })),
+    step: 5,
+    sliderMax: Math.ceil((weight * BLOOD_ML_PER_KG[band.key]) / 50) * 50,
+  }
+}
+
 const UNIT: Record<CheckedField, string> = {
   weightKg: "kg", heightCm: "cm", heartRate: "bpm", systolic: "mmHg", respiratoryRate: "/min", spO2: "%", temperature: "°C",
   fluidMl: "mL", bloodLossMl: "mL", urineMl: "mL",

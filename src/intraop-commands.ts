@@ -291,6 +291,19 @@ export function intraopRunningItemsAt(
   return [...running.values()]
 }
 
+/**
+ * The end of a case given as a clock time ("12:33"), moved to the last entry charted within that minute: a fluid started
+ * at 12:33:40 is part of a case ended at 12:33, and is stopped at its end instead of being asked about as later than it.
+ */
+export function caseEndCovering(events: LogEvent[], endedAt: Date | string | number): Date {
+  const endMs = ms(endedAt)
+  const minute = Math.floor(endMs / 60_000)
+  return new Date(events.reduce((latest, event) => {
+    const at = ms(event.ts)
+    return Math.floor(at / 60_000) === minute && at > latest ? at : latest
+  }, endMs))
+}
+
 /** Entries later than an instant: listed at End case, and they block finalisation. */
 export function intraopEventsAfter(events: LogEvent[], instant: Date | string | number): LogEvent[] {
   const atMs = ms(instant)

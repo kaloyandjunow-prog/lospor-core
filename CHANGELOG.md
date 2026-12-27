@@ -20,6 +20,13 @@
 - Mannitol, lipid emulsion and other fluids of category "Other" count in the fluid balance.
 - A risk score whose questions were not answered shows no risk level, unless it is already high.
 - No complication is asked about while the diastolic pressure is not below the systolic: the reading is corrected first.
+- **A case's length is counted between the clock times shown**: 12:27 to 12:33 is 6 minutes, whatever the seconds. Case
+  summaries for the indicators are computed again (version 6).
+
+### Shared by the apps
+
+- `volumeEntry`: quick volumes for urine and blood loss, by weight for a child. `caseEndCovering`: an end given as a clock
+  time takes in what was charted within that minute. `caseDate` and `caseMatchesQuery` for the dashboards.
 
 ## [10.18.1] - 2026-12-26
 

@@ -4,12 +4,27 @@ import { DEFAULT_INTRAOP_AUTOMATION } from "./intraop-automation"
 import type { LogEvent } from "./intraop-types"
 import { getLabByName } from "./labs"
 import { handoverItemText } from "./handover-limits"
-import { CHECKED_LABS, intraopVitalCheck, labCheck, pressureOrderCheck, tubeSizeCheck, valueCheck, type ValueCheckPatient } from "./value-checks"
+import { CHECKED_LABS, intraopVitalCheck, labCheck, pressureOrderCheck, tubeSizeCheck, valueCheck, volumeEntry, type ValueCheckPatient } from "./value-checks"
 import { staleVitalComplications, vitalEpisodeOps, vitalQuestions, type VitalQuestionContext } from "./vital-questions"
 
 const YEAR = 365.25
 const adult: ValueCheckPatient = { ageDays: 40 * YEAR, weightKg: 70 }
 const newborn: ValueCheckPatient = { ageDays: 5, weightKg: 3 }
+
+describe("the quick volumes of urine and blood loss", () => {
+  const child: ValueCheckPatient = { ageDays: 2 * YEAR, weightKg: 10 }
+  it("go by weight for a child", () => {
+    expect(volumeEntry("urineMl", child).quick).toEqual([{ ml: 10, mlPerKg: 1 }, { ml: 20, mlPerKg: 2 }, { ml: 50, mlPerKg: 5 }, { ml: 100, mlPerKg: 10 }])
+    expect(volumeEntry("bloodLossMl", child).quick.map(item => item.ml)).toEqual([50, 100, 200, 400])
+    expect(volumeEntry("bloodLossMl", child)).toMatchObject({ step: 5, sliderMax: 750 })
+    expect(volumeEntry("urineMl", newborn).quick.map(item => item.ml)).toEqual([3, 6, 15, 30])
+  })
+  it("offer nothing for a child with no weight, and the usual ones for an adult", () => {
+    expect(volumeEntry("urineMl", { ageDays: 100, weightKg: null }).quick).toEqual([])
+    expect(volumeEntry("bloodLossMl", adult)).toEqual({ quick: [{ ml: 100 }, { ml: 250 }, { ml: 500 }, { ml: 1000 }], step: 50, sliderMax: null })
+    expect(volumeEntry("bloodLossMl", { ageDays: null }).step).toBe(50)
+  })
+})
 
 describe("asking about a value that is probably a slip", () => {
   it("asks by age and says the limit", () => {
