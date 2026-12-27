@@ -4,6 +4,8 @@
 
 ### Added
 
+- **The notes of the children's infusion profiles in Bulgarian** (`infusion-advisory`). A note written by a hospital is
+  shown as written.
 - **A fluid can be charted as a bolus**, beside a bag and a rate: its own entry, with its own time and volume. A bolus out
   of a bag that is already running is not counted twice.
 - **A total entered by hand for each fluid** (`fluid_total`). It replaces what the chart adds up to for that fluid, and

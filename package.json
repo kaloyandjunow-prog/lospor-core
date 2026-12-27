@@ -121,6 +121,7 @@
     "./strength-entry": "./src/strength-entry.ts",
     "./tci": "./src/tci.ts",
     "./infusion-entry": "./src/infusion-entry.ts",
+    "./infusion-advisory": "./src/infusion-advisory.ts",
     "./dose-rounding": "./src/dose-rounding.ts",
     "./dose-entry": "./src/dose-entry.ts",
     "./quick-amount": "./src/quick-amount.ts",
