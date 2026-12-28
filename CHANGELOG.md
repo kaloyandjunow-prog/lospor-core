@@ -6,6 +6,7 @@ Released with API 10.19.2, Web 10.19.2 and PWA 10.19.2.
 
 ### Added
 
+- **Paracetamol IV as premedication is 7.5 mg/kg under 10 kg**, as in the intraoperative rules; it was worked out at 15 mg/kg.
 - **The premedication notes for children in Bulgarian** (`premedicationReasonText`): why a drug is not offered, or what is
   missing for a dose.
 - BIS, TOF and CVP for the table of vital signs (`recordOptionalVitals`), and a low systolic pressure by the patient's age
