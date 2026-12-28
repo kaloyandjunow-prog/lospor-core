@@ -4,6 +4,7 @@ import {
   PEDIATRIC_PREMEDICATION,
   hasPediatricPremedication,
   pediatricPremedicationRoutes,
+  premedicationReasonText,
   resolvePediatricPremedication,
 } from "./pediatric-premedication"
 
@@ -234,5 +235,24 @@ describe("route listing", () => {
     expect(hasPediatricPremedication("Codeine")).toBe(false)
     expect(hasPediatricPremedication("Paracetamol")).toBe(true)
     expect(hasPediatricPremedication("Nonexistent")).toBe(false)
+  })
+})
+
+describe("premedicationReasonText", () => {
+  it("has Bulgarian for every reason the table and the resolver give", () => {
+    const ages = [{ value: 1, unit: "DAYS" as const }, { value: 2, unit: "YEARS" as const }, { value: 13, unit: "YEARS" as const }, null]
+    const reasons = new Set<string>()
+    for (const drug of [...Object.keys(PEDIATRIC_PREMEDICATION), "Unknown drug"]) {
+      for (const route of ["PO", "IV", "Unknown route"]) for (const age of ages) for (const weightKg of [12, null]) {
+        const result = resolvePediatricPremedication({ drug, route, age, weightKg })
+        if (result.status !== "calculated") reasons.add(result.reason)
+      }
+    }
+    expect(reasons.size).toBeGreaterThan(6)
+    for (const reason of reasons) {
+      expect(premedicationReasonText(reason, "bg"), reason).toMatch(/[а-я]/)
+      expect(premedicationReasonText(reason, "en")).toBe(reason)
+    }
+    expect(premedicationReasonText("A hospital's own words", "bg")).toBe("A hospital's own words")
   })
 })

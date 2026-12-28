@@ -254,6 +254,22 @@ export type PediatricPremedicationResolution =
   /** A rule exists but the patient data needed to use it does not. */
   | { status: "needs-weight"; reason: string }
 
+const REASONS_BG: Readonly<Record<string, string>> = {
+  "Not recommended under 12 years": "Не се препоръчва под 12 години",
+  "Contraindicated in children": "Противопоказан при деца",
+  "Reye's syndrome risk under 16 years": "Риск от синдром на Reye под 16 години",
+  "Below the minimum age for this drug": "Под минималната възраст за това лекарство",
+  "Enter the child's age for a suggestion": "Въведете възрастта на детето, за да се предложи доза",
+  "Enter the child's weight for a suggestion": "Въведете теглото на детето, за да се предложи доза",
+  "No paediatric premedication rule for this drug": "Няма детско правило за премедикация с това лекарство",
+  "No paediatric rule for this route": "Няма детско правило за този път на въвеждане",
+}
+
+/** Why no dose is suggested, in the language of the screen. A text that is not one of these is shown as it is. */
+export function premedicationReasonText(reason: string, locale: string): string {
+  return locale === "bg" ? REASONS_BG[reason] ?? reason : reason
+}
+
 function roundTo(value: number, increment: number): number {
   if (!(increment > 0)) return value
   const rounded = Math.round(value / increment) * increment

@@ -1,5 +1,20 @@
 # Changelog - LOSPOR Core
 
+## [10.19.2] - 2026-12-28
+
+Released with API 10.19.2, Web 10.19.2 and PWA 10.19.2.
+
+### Added
+
+- **The premedication notes for children in Bulgarian** (`premedicationReasonText`): why a drug is not offered, or what is
+  missing for a dose.
+
+### Fixed
+
+- **Two quick changes to one entry are no longer refused as "a later change on another screen".** A heart rate typed
+  digit by digit could stay on screen while an earlier digit was what was saved. A change is now always dated after this
+  device's previous change to the same entry.
+
 ## [10.19.1] - 2026-12-28
 
 Released with API 10.19.1, Web 10.19.1 and PWA 10.19.1.
