@@ -270,6 +270,27 @@ export function premedicationReasonText(reason: string, locale: string): string 
   return locale === "bg" ? REASONS_BG[reason] ?? reason : reason
 }
 
+/** The words in the notes beside a dose; the doses, units and routes themselves are written the same in both languages. */
+const HINT_WORDS_BG: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^As prescribed\b/, "По предписание"],
+  [/^Adolescents only$/, "Само за юноши"],
+  [/\bmin before induction\b/, "min преди увода"],
+  [/\bmax ([\d.]+ \w+) per dose\b/, "най-много $1 на прием"],
+  [/\bmax (?=\d)/, "най-много "],
+  [/\bminimum (?=\d)/, "най-малко "],
+  [/\bloading dose\b/, "натоварваща доза"],
+  [/\bunder (?=\d)/, "под "],
+  [/\b(\d+) years and over\b/, "над $1 години"],
+  [/\bintranasal\b/, "интраназално"],
+  [/\btitrated\b/, "титрирано"],
+]
+
+/** The note beside a premedication dose, in the language of the screen (10.19.2). */
+export function premedicationHintText(hint: string, locale: string): string {
+  if (locale !== "bg") return hint
+  return HINT_WORDS_BG.reduce((text, [words, bg]) => text.replace(words, bg), premedicationReasonText(hint, locale))
+}
+
 function roundTo(value: number, increment: number): number {
   if (!(increment > 0)) return value
   const rounded = Math.round(value / increment) * increment

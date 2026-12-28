@@ -4,6 +4,7 @@ import {
   PEDIATRIC_PREMEDICATION,
   hasPediatricPremedication,
   pediatricPremedicationRoutes,
+  premedicationHintText,
   premedicationReasonText,
   resolvePediatricPremedication,
 } from "./pediatric-premedication"
@@ -235,6 +236,20 @@ describe("route listing", () => {
     expect(hasPediatricPremedication("Codeine")).toBe(false)
     expect(hasPediatricPremedication("Paracetamol")).toBe(true)
     expect(hasPediatricPremedication("Nonexistent")).toBe(false)
+  })
+})
+
+describe("premedicationHintText", () => {
+  it("leaves no English word in a note, and changes none of its figures", () => {
+    const hints = Object.values(PEDIATRIC_PREMEDICATION).flatMap(entry => Object.values(entry.routes).map(rule => rule.hint ?? ""))
+    expect(hints.length).toBeGreaterThan(20)
+    for (const hint of [...hints, "As prescribed (5–10 mg)"]) {
+      const bg = premedicationHintText(hint, "bg")
+      expect(bg.replace(/\b(mg|mcg|kg|g|min|PO|IV|IM|PR)\b/g, ""), hint).not.toMatch(/[A-Za-z]/)
+      expect(bg.match(/[\d.]+/g), hint).toEqual(hint.match(/[\d.]+/g))
+      expect(premedicationHintText(hint, "en")).toBe(hint)
+    }
+    expect(premedicationHintText("15 mg/kg PO, max 1 g per dose", "bg")).toBe("15 mg/kg PO, най-много 1 g на прием")
   })
 })
 
