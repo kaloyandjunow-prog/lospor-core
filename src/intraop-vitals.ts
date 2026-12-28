@@ -538,6 +538,21 @@ export function mergeChangedVitals<T extends Record<string, unknown>>(waiting: R
   return whole
 }
 
+export type PressureReading = { systolic?: number | null; diastolic?: number | null; ibpSystolic?: number | null; ibpDiastolic?: number | null; ibpMap?: number | null; nibpMap?: number | null }
+
+/**
+ * The one blood pressure a curve draws for a reading (10.19.2): the arterial line's where it was read, else the cuff's.
+ * Never the systolic of one with the diastolic of the other. The numbers of both stay in their own rows and columns.
+ */
+export function drawnPressure(reading: PressureReading): { systolic?: number; diastolic?: number; map?: number; source: "line" | "cuff" } {
+  const line = { systolic: reading.ibpSystolic ?? undefined, diastolic: reading.ibpDiastolic ?? undefined, map: reading.ibpMap ?? undefined, source: "line" as const }
+  const cuff = { systolic: reading.systolic ?? undefined, diastolic: reading.diastolic ?? undefined, map: reading.nibpMap ?? undefined, source: "cuff" as const }
+  const whole = (pressure: { systolic?: number; diastolic?: number }) => pressure.systolic != null && pressure.diastolic != null
+  if (whole(line)) return line
+  if (whole(cuff)) return cuff
+  return line.systolic != null || line.diastolic != null || line.map != null ? line : cuff
+}
+
 /**
  * The reading to store for an edit: what the edit changed, over the reading as it is stored now. Without the list (an
  * older app) or a stored reading, the edit as it came. An auto-filled copy never replaces a reading a clinician made or

@@ -21,6 +21,12 @@ Released with API 10.19.2, Web 10.19.2 and PWA 10.19.2.
 - **EtCO2 is not filled in automatically after the airway has come out.**
 - The glucose reminder stays until a value is entered; an empty glucose row used to end it.
 - "TOF 0.4: reversal before extubation?" goes away once a reversal agent is given.
+- **With both pressures recorded, the curve is drawn from the arterial one**, and from the cuff where a column has no
+  arterial value. The record's table has an "IBP" column when the case has arterial values, and a row is marked low if
+  either pressure is low.
+- A total no longer shows an average rate while the infusion is still running or goes on after the operation.
+- An open complication lists only what was given from its own card, not every drug since it began.
+- Long drug names at the left of the record's chart are no longer cut.
 
 ## [10.19.1] - 2026-12-28
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildRecordTimetable, recordOptionalVitals, recordSystolicLow } from "./record-timetable"
+import { buildRecordTimetable, recordCuffText, recordDrawsArterialLine, recordOptionalVitals, recordVitalLow, recordSystolicLow } from "./record-timetable"
 
 const START = "2026-11-07T08:00:00.000Z"
 const kev = {
@@ -64,6 +64,14 @@ describe("the record's timetable model", () => {
     expect(vitals.map(v => [v.bis, v.tofRatio])).toEqual([[undefined, 0], [45, undefined]])
     expect(recordOptionalVitals(vitals).map(v => v.label)).toEqual(["BIS", "TOF"])
     expect(recordOptionalVitals(model.vitals)).toEqual([])
+  })
+
+  it("keeps the arterial pressure and both means, also of a reading with nothing else", () => {
+    const { vitals } = buildRecordTimetable({ vitals: [{ systolic: 118, diastolic: 70, nibpMap: 86, ibpSystolic: 84, ibpDiastolic: 50, ibpMap: 61 }, { ibpSystolic: 110, ibpDiastolic: 60 }, { systolic: 100, diastolic: 60 }] }, { startedAt: START, timezone: "UTC" }, "en")
+    const [ibp] = recordOptionalVitals(vitals)
+    expect(vitals.map(v => [recordCuffText(v), ibp!.text(v)])).toEqual([["118/70 (86)", "84/50 (61)"], [null, "110/60"], ["100/60", null]])
+    expect(vitals.map(v => recordVitalLow(v, null))).toEqual([true, false, false])
+    expect([recordDrawsArterialLine(vitals), recordDrawsArterialLine(vitals.slice(2))]).toEqual([true, false])
   })
 
   it("marks a low systolic by the patient's age", () => {
