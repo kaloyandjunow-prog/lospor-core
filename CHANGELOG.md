@@ -1,5 +1,15 @@
 # Changelog - LOSPOR Core
 
+## [Unreleased]
+
+### Changed
+
+- The handover item for pain names no scale: "Alert if pain score > 4 at rest". A small child is not scored with the NRS.
+
+### Fixed
+
+- The text of a vital-signs entry can give the CVP in the unit chosen in the settings (`cvpUnit`). Records and exports stay in mmHg.
+
 ## [10.19.2] - 2026-12-28
 
 Released with API 10.19.2, Web 10.19.2 and PWA 10.19.2.
