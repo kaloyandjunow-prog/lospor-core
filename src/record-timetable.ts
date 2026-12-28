@@ -5,6 +5,7 @@ import { colToHHMM } from "./summary-timetable"
 import { localTimeOf } from "./intraop-time"
 import { amountWithStrength } from "./entry-detail"
 import { tciTargetText } from "./tci"
+import { fixedHypotension } from "./vital-questions"
 import type {
   AgentSegment, GasSettingsSegment, LegacyKeyEvents, PositionSegment, TimetableFluid, TimetableInfusion, VitalsEntry,
 } from "./intraop-types"
@@ -20,7 +21,22 @@ export type RecordLane =
   | { kind: "bolus"; name: string; doses: RecordDose[] }
   | { kind: "bars"; tone: "infusion" | "agent" | "gas" | "fluid" | "position"; name: string; bars: RecordBar[]; total?: string }
 
-export type RecordVitalPoint = { col: number } & Pick<VitalsEntry, "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2" | "temp"> & { /** Copied from the reading before, not measured (10.18.0). */ autoFilled?: true }
+export type RecordVitalPoint = { col: number } & Pick<VitalsEntry, "systolic" | "diastolic" | "heartRate" | "spO2" | "etco2" | "temp" | "bis" | "tofRatio" | "cvp"> & { /** Copied from the reading before, not measured (10.18.0). */ autoFilled?: true }
+
+/** The readings only some cases have: each gets a column in the vitals table when the case has one (10.19.2). */
+const OPTIONAL_VITALS = [{ key: "bis", label: "BIS" }, { key: "tofRatio", label: "TOF" }, { key: "cvp", label: "CVP mmHg" }] as const
+export type RecordOptionalVital = (typeof OPTIONAL_VITALS)[number]
+export function recordOptionalVitals(points: readonly RecordVitalPoint[]): RecordOptionalVital[] {
+  return OPTIONAL_VITALS.filter(({ key }) => points.some(point => finite(point[key])))
+}
+
+/** A systolic marked as low in the record: by the patient's age in a child, below 90 in an adult or with no age known. */
+export function recordSystolicLow(systolic: number | null | undefined, ageDays: number | null | undefined): boolean {
+  if (!finite(systolic)) return false
+  const limit = fixedHypotension(ageDays)
+  return systolic < (limit?.sign === "sbp" ? limit.below : 90)
+}
+
 export type RecordEpisode = { fromCol: number; toCol: number; label: string }
 export type RecordFlag = { col: number; label: string }
 
@@ -177,8 +193,8 @@ export function buildRecordTimetable(kev: unknown, clock: RecordClock, locale: s
 
   const flags = events.filter(e => e.label && e.kind !== "complication").map(e => ({ col: e.colIdx, label: resolveIntraopEventLabel(String(e.label), lang) }))
   const points: RecordVitalPoint[] = vitals
-    .map((v, col) => ({ col, systolic: v.systolic, diastolic: v.diastolic, heartRate: v.heartRate, spO2: v.spO2, etco2: v.etco2, temp: v.temp, ...(v.autoFilled ? { autoFilled: true as const } : {}) }))
-    .filter(v => [v.systolic, v.diastolic, v.heartRate, v.spO2, v.etco2, v.temp].some(finite))
+    .map((v, col) => ({ col, systolic: v.systolic, diastolic: v.diastolic, heartRate: v.heartRate, spO2: v.spO2, etco2: v.etco2, temp: v.temp, bis: v.bis, tofRatio: v.tofRatio, cvp: v.cvp, ...(v.autoFilled ? { autoFilled: true as const } : {}) }))
+    .filter(v => [v.systolic, v.diastolic, v.heartRate, v.spO2, v.etco2, v.temp, v.bis, v.tofRatio, v.cvp].some(finite))
 
   return { firstCol: 0, lastCol, vitals: points, lanes, episodes, flags, time }
 }

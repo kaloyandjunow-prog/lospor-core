@@ -8,12 +8,19 @@ Released with API 10.19.2, Web 10.19.2 and PWA 10.19.2.
 
 - **The premedication notes for children in Bulgarian** (`premedicationReasonText`): why a drug is not offered, or what is
   missing for a dose.
+- BIS, TOF and CVP for the table of vital signs (`recordOptionalVitals`), and a low systolic pressure by the patient's age
+  (`recordSystolicLow`).
 
 ### Fixed
 
 - **Two quick changes to one entry are no longer refused as "a later change on another screen".** A heart rate typed
   digit by digit could stay on screen while an earlier digit was what was saved. A change is now always dated after this
   device's previous change to the same entry.
+- **Vital signs filled in automatically no longer replace measured ones** when the automatic entry arrives after them.
+- **"No airway intervention" keeps the ventilation chosen with it** ("Spontaneous"); it was dropped on saving.
+- **EtCO2 is not filled in automatically after the airway has come out.**
+- The glucose reminder stays until a value is entered; an empty glucose row used to end it.
+- "TOF 0.4: reversal before extubation?" goes away once a reversal agent is given.
 
 ## [10.19.1] - 2026-12-28
 

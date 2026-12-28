@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildRecordTimetable } from "./record-timetable"
+import { buildRecordTimetable, recordOptionalVitals, recordSystolicLow } from "./record-timetable"
 
 const START = "2026-11-07T08:00:00.000Z"
 const kev = {
@@ -57,6 +57,19 @@ describe("the record's timetable model", () => {
   it("says which vitals were copied, not measured (10.18.0)", () => {
     const { vitals } = buildRecordTimetable({ vitals: [{ heartRate: 70 }, { heartRate: 70, autoFilled: true }] }, { startedAt: START, timezone: "UTC" }, "en")
     expect(vitals.map(v => v.autoFilled ?? false)).toEqual([false, true])
+  })
+
+  it("keeps BIS, TOF and CVP, and names only those the case has (10.19.2)", () => {
+    const { vitals } = buildRecordTimetable({ vitals: [{ heartRate: 70, tofRatio: 0 }, { bis: 45 }] }, { startedAt: START, timezone: "UTC" }, "en")
+    expect(vitals.map(v => [v.bis, v.tofRatio])).toEqual([[undefined, 0], [45, undefined]])
+    expect(recordOptionalVitals(vitals).map(v => v.label)).toEqual(["BIS", "TOF"])
+    expect(recordOptionalVitals(model.vitals)).toEqual([])
+  })
+
+  it("marks a low systolic by the patient's age", () => {
+    expect([recordSystolicLow(68, 5), recordSystolicLow(58, 5)]).toEqual([false, true])
+    expect([recordSystolicLow(85, 4 * 366), recordSystolicLow(70, 4 * 366)]).toEqual([false, true])
+    expect([recordSystolicLow(85, 60 * 366), recordSystolicLow(85, null), recordSystolicLow(undefined, null)]).toEqual([true, true, false])
   })
 
   it("keeps the vitals that have a reading and times a column", () => {
