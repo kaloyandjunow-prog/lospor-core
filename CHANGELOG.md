@@ -6,14 +6,18 @@ Released with API 10.19.2, Web 10.19.2 and PWA 10.19.2.
 
 ### Added
 
-- **Paracetamol IV as premedication is 7.5 mg/kg under 10 kg**, as in the intraoperative rules; it was worked out at 15 mg/kg.
 - **The premedication notes for children in Bulgarian** (`premedicationReasonText`): why a drug is not offered, or what is
-  missing for a dose.
+  missing for a dose; the dose notes themselves with `premedicationHintText`.
+- `pediatricPremedRouteView`: dose, range, step, note and arithmetic of a child's premedication for one route.
+- `monitorReadingText`: a monitor's last reading in the units chosen in the settings.
+- The time a gas, an inhaled agent or jet ventilation was stopped.
 - BIS, TOF and CVP for the table of vital signs (`recordOptionalVitals`), and a low systolic pressure by the patient's age
   (`recordSystolicLow`).
 
 ### Fixed
 
+- **Paracetamol IV as premedication is 7.5 mg/kg under 10 kg**, as in the intraoperative rules and in its own note; the dose was
+  worked out at 15 mg/kg (50 mg for 3.5 kg).
 - **Two quick changes to one entry are no longer refused as "a later change on another screen".** A heart rate typed
   digit by digit could stay on screen while an earlier digit was what was saved. A change is now always dated after this
   device's previous change to the same entry.
