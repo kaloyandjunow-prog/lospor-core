@@ -117,7 +117,9 @@ export function doseEntryNotice(input: {
   rangeUnit?: string | null
   locale: string
 }): DoseEntryNotice | null {
-  const { max, unit } = input
+  const { max } = input
+  // The web enters a local anaesthetic in "ml"; the ranges say "mL", and one sentence must not say both.
+  const unit = input.unit === "ml" ? "mL" : input.unit
   const min = input.min ?? 0
   if (max == null || !(max > 0) || max >= UNRANGED_DOSE_MAX) return null
   const dose = typeof input.dose === "string" ? typedDose(input.dose) : input.dose

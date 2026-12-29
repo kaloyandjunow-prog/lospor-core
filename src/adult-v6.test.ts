@@ -33,6 +33,8 @@ describe("adult v6: the volume of a spinal", () => {
     const notice = (dose: number) => doseEntryNotice({ ...spinal, dose, locale: "bg" })
     expect(notice(4)).toBeNull()
     expect(notice(4.5)).toEqual({ kind: "CAUTION", text: "4.5 mL е повече от обичайното за този път (до 4 mL). Проверете дозата." })
+    // The web enters "ml": the sentence says one of them.
+    expect(doseEntryNotice({ dose: 4.5, unit: "ml", max: 10, cautionAbove: 4, rangeUnit: "mL", locale: "en" })?.text).toBe("4.5 mL is more than usual for this route (up to 4 mL). Check the dose.")
     expect(notice(12)?.kind).toBe("ABOVE")
   })
   it("leaves the other routes and the intrathecal opioids as they were", () => {
