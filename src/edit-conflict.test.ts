@@ -15,6 +15,13 @@ describe("two people on one reading", () => {
     expect(editConflictText({ who: "д-р Цветанов", items: [{ name: "пулс", theirs: "105", mine: "120" }], language: "bg" }))
       .toEqual({ message: "Междувременно д-р Цветанов записа пулс 105. Да остане 105 или да се запише 120?", keep: "Остави 105", replace: "Запиши 120" })
   })
+  it("does not say another person when no name is known: it may be the same one on another device", () => {
+    const items = [{ name: "пулс", theirs: "105", mine: "120" }]
+    expect(editConflictText({ who: null, items, language: "bg" }).message)
+      .toBe("Междувременно от друго устройство е записано: пулс 105. Да остане 105 или да се запише 120?")
+    expect(editConflictText({ who: null, items, language: "en" }).message)
+      .toBe("Meanwhile another device recorded пулс 105. Keep 105 or record 120?")
+  })
 })
 
 describe("the mean of a changed pressure", () => {

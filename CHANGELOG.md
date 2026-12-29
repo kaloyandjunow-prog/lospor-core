@@ -1,5 +1,12 @@
 # Changelog - LOSPOR Core
 
+## [Unreleased]
+
+### Fixed
+
+- The question about a number changed twice no longer says "another user" when no name is known: it may be the same person on
+  another device. "Междувременно от друго устройство е записано: пулс 105. Да остане 105 или да се запише 120?"
+
 ## [10.21.0] - 2026-12-29
 
 Released with API 10.21.0, Web 10.21.0 and PWA 10.21.0.
