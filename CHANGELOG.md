@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [10.22.0] - 2026-12-30
+
+Released with API 10.22.0, Web 10.22.0 and PWA 10.22.0. No migration.
+
 ### Added
 
 - **Adult rule set v6** (`createLosporAdultV6Draft`): the intrathecal volume of the eight local anaesthetics - buttons 1.5 to 3.5 mL,
