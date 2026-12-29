@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Drug groups among the allergens**: penicillins, cephalosporins, NSAIDs, local anaesthetics, opioids and muscle relaxants can be
+  picked, and "пеницилин" typed by hand is read as the group. An allergy to local anaesthetics now also warns for the esters.
+- Every allergen has a permanent `code`; `allergenNamed` reads it from a name in either language. `namesMedicine` tells whether an
+  allergy names a medicine.
+
 ## [10.21.1] - 2026-12-29
 
 Released with API 10.21.1, Web 10.21.1 and PWA 10.21.1.
