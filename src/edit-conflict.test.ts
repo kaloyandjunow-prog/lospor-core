@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { editConflicts, editConflictText, rebaseEdit } from "./edit-conflict"
+import { editConflicts, editConflictText, mergeNoteText, rebaseEdit } from "./edit-conflict"
 import { withoutStaleMeans } from "./intraop-vitals"
 
 describe("two people on one reading", () => {
@@ -40,5 +40,17 @@ describe("an edit over what another screen changed meanwhile", () => {
   it("writes only what it changed", () => {
     const opened = { heartRate: 96, spO2: 98 }
     expect(rebaseEdit(opened, { heartRate: 96, spO2: 95 }, { heartRate: 120, spO2: 98 }, ["heartRate", "spO2"])).toEqual({ heartRate: 120, spO2: 95 })
+  })
+})
+
+describe("a note changed on two devices", () => {
+  const merge = (known: string, mine: string, stored: string, max = 100) => mergeNoteText({ known, mine, stored, max })
+  it("keeps what each side added, and asks only when neither can be told apart", () => {
+    expect(merge("a", "a b", "a")).toBe("a b")
+    expect(merge("a", "a", "a c")).toBe("a c")
+    expect(merge("a", "a b", "a c")).toBe("a c\nb")
+    expect(merge("", "mine", "theirs")).toBe("theirs\nmine")
+    expect(merge("a", "x", "y")).toBeNull()
+    expect(merge("a", "a bbbb", "a cccc", 6)).toBeNull()
   })
 })

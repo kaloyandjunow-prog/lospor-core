@@ -40,6 +40,19 @@ export function editConflictText(input: { who: string | null; items: ReadonlyArr
 }
 
 /**
+ * A free text saved here after it was changed elsewhere (10.21.1): "known" is what this screen last read or saved.
+ * Added to on both sides, both additions stay; anything else both changed is asked about (null).
+ */
+export function mergeNoteText({ known, mine, stored, max }: { known: string; mine: string; stored: string; max: number }): string | null {
+  if (stored === known || stored === mine) return mine
+  if (mine === known) return stored
+  if (!stored.startsWith(known) || !mine.startsWith(known)) return null
+  const [there, here] = [stored, mine.slice(known.length)].map((text) => text.trim())
+  const both = [there, here].filter(Boolean).join("\n")
+  return both.length <= max ? both : null
+}
+
+/**
  * What an edit writes, over the entry as it is stored now: only the fields this edit changed. A sheet still holds the
  * numbers it was opened with, and saving them whole wrote them back over what another screen corrected meanwhile.
  */

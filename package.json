@@ -80,6 +80,7 @@
     "./infusion-lane-color": "./src/infusion-lane-color.ts",
     "./case-activity": "./src/case-activity.ts",
     "./edit-conflict": "./src/edit-conflict.ts",
+    "./conflict-value": "./src/conflict-value.ts",
     "./case-presence": "./src/case-presence.ts",
     "./quick-login": "./src/quick-login.ts",
     "./clinical-roles": "./src/clinical-roles.ts",
