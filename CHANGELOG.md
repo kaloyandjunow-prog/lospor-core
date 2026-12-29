@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [10.21.1] - 2026-12-29
+
+Released with API 10.21.1, Web 10.21.1 and PWA 10.21.1.
+
 ### Added
 
 - `mergeSectionEdit`: a section changed on two devices is put together field by field and, in a list, entry by entry. Only a
