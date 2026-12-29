@@ -4,6 +4,9 @@
 
 ### Added
 
+- **Adult rule set v6** (`createLosporAdultV6Draft`): the intrathecal volume of the eight local anaesthetics - buttons 1.5 to 3.5 mL,
+  a warning above 4 mL (`cautionAbove`), a maximum of 10 mL. v5 is unchanged.
+- Warnings for ketorolac with renal failure (`ketorolac_renal`) or an anticoagulant or antiplatelet (`ketorolac_anticoagulant`).
 - **Drug groups among the allergens**: penicillins, cephalosporins, NSAIDs, local anaesthetics, opioids and muscle relaxants can be
   picked, and "пеницилин" typed by hand is read as the group. An allergy to local anaesthetics now also warns for the esters.
 - Every allergen has a permanent `code`; `allergenNamed` reads it from a name in either language. `namesMedicine` tells whether an

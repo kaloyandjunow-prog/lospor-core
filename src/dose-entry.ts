@@ -15,7 +15,7 @@ import { infusionEntrySurface, type InfusionEntryInput } from "./infusion-entry"
 export { UNRANGED_DOSE_MAX } from "./dose-range"
 
 export type DoseEntryNotice = {
-  kind: "ABOVE" | "BELOW"
+  kind: "ABOVE" | "BELOW" | "CAUTION"
   text: string
 }
 
@@ -112,6 +112,8 @@ export function doseEntryNotice(input: {
   unit: string
   min?: number | null
   max?: number | null
+  /** The most usually given, inside the range: above it a warning of its own. */
+  cautionAbove?: number | null
   rangeUnit?: string | null
   locale: string
 }): DoseEntryNotice | null {
@@ -124,7 +126,16 @@ export function doseEntryNotice(input: {
   const compared = inUnit(dose, unit, rangeUnit)
   if (compared == null) return null
   const kind = compared > max * (1 + 1e-9) ? "ABOVE" : compared < min * (1 - 1e-9) ? "BELOW" : null
-  if (!kind) return null
+  if (!kind) {
+    const usual = input.cautionAbove
+    if (usual == null || compared <= usual * (1 + 1e-9)) return null
+    return {
+      kind: "CAUTION",
+      text: input.locale === "bg"
+        ? `${dose} ${unit} е повече от обичайното за този път (до ${usual} ${rangeUnit}). Проверете дозата.`
+        : `${dose} ${unit} is more than usual for this route (up to ${usual} ${rangeUnit}). Check the dose.`,
+    }
+  }
   const range = `${min}–${max} ${rangeUnit}`
   return {
     kind,
